@@ -177,8 +177,7 @@ footer .fl{width:54px;margin:0 auto 10px}footer p{color:var(--mut);font-size:14.
 #chatx{position:fixed;inset:0;z-index:150;background:#07070b;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);display:none}
 #chatx.on{display:block}
 #chatx iframe{width:100%;height:100%;border:0;display:block;background:#07070b}
-#chatOpen{position:relative}#chatOpen[data-n]::after{content:attr(data-n);position:absolute;top:-7px;right:-4px;background:var(--g);color:#000;font:800 10px Sora;padding:2px 6px;border-radius:10px;box-shadow:0 0 10px rgba(245,197,66,.7)}
-@media(max-width:520px){#chatOpen .lbl{display:none}#chatOpen{padding:9px 14px}}
+#chatOpen{position:relative;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.08);border:1px solid var(--bd);cursor:pointer;display:grid;place-items:center;font-size:20px;line-height:1;color:#fff;padding:0}#chatOpen[data-n]::after{content:attr(data-n);position:absolute;top:-7px;right:-4px;background:var(--g);color:#000;font:800 10px Sora;padding:2px 6px;border-radius:10px;box-shadow:0 0 10px rgba(245,197,66,.7)}
 </style>
 </head>
 <body>
@@ -198,9 +197,9 @@ footer .fl{width:54px;margin:0 auto 10px}footer p{color:var(--mut);font-size:14.
 <div id="loader"><div><svg class="fl" viewBox="0 0 100 124"><use href="#fire"/></svg><div class="sora" style="margin-top:18px;font-weight:700;color:var(--g);letter-spacing:.2em;font-size:13px">LOADING BATTLEFIELD</div><div class="lb"><i></i></div></div></div>
 
 <header id="nav"><a href="#home" class="brand"><svg class="fl" viewBox="0 0 100 124"><use href="#fire"/></svg>PAKISTAN <b>FF GUILD</b></a>
-<div class="nr"><button class="btn b2 sm" id="chatOpen" aria-label="Guild Chat">💬<span class="lbl"> Chat</span></button><a href="#contact" class="btn b1 sm">🔥 Join Guild</a><button id="mbtn" aria-label="Menu"><i></i><i></i><i></i></button></div></header>
+<div class="nr"><button id="chatOpen" aria-label="Guild Chat" title="Guild Chat">💬</button><a href="#contact" class="btn b1 sm">🔥 Join Guild</a><button id="mbtn" aria-label="Menu"><i></i><i></i><i></i></button></div></header>
 <div id="install"><span>📲 Install PAKISTAN FF GUILD</span><button id="ix" aria-label="Close">✕</button></div>
-<nav id="menu"><a href="#home"><small>01</small>Home</a><a href="#about"><small>02</small>About</a><a href="#members"><small>03</small>Members</a><a href="#services"><small>04</small>Services</a><a href="#team"><small>05</small>Leaders</a><a href="#contact"><small>06</small>Contact</a><a href="#faq"><small>07</small>FAQ</a><a href="#feedback"><small>08</small>Feedback</a><a href="#blog"><small>09</small>Blog</a><a href="#" id="chatMenu"><small>10</small>Guild Chat</a><a href="#" id="legalOpen"><small>11</small>Legal</a><a href="#" id="installMenu"><small>12</small>Install App</a><a href="#" id="notifMenu"><small>13</small>Notifications</a></nav>
+<nav id="menu"><a href="#home"><small>01</small>Home</a><a href="#about"><small>02</small>About</a><a href="#members"><small>03</small>Members</a><a href="#services"><small>04</small>Services</a><a href="#team"><small>05</small>Leaders</a><a href="#contact"><small>06</small>Contact</a><a href="#faq"><small>07</small>FAQ</a><a href="#feedback"><small>08</small>Feedback</a><a href="#blog"><small>09</small>Blog</a><a href="#" id="chatMenu"><small>10</small>Guild Chat</a><a href="#" id="legalOpen"><small>11</small>Legal</a></nav>
 
 <section id="home" class="hero"><canvas id="em"></canvas>
 <div>
@@ -537,15 +536,16 @@ if(location.protocol!=="https:"&&location.hostname!=="localhost")o.push("site mu
 function showHelp(){$("#mbox").innerHTML='<h3 class="sora" style="font-size:19px;margin-bottom:10px">📲 Install App</h3><p>'+helpText()+'</p><button class="btn b1" style="margin-top:18px" data-x>OK</button>';$("#modal").classList.add("on");
 diag().then(o=>{const p=document.createElement("p");p.style.cssText="margin-top:12px;font-size:13px;color:#f5c542";p.textContent=o.length?"Install check: "+o.join("; ")+".":"Install check: all app files found. Reload once and try again.";const b=$("#mbox").querySelector("button");if(b)$("#mbox").insertBefore(p,b)})}
 function hideBanner(){clearTimeout(hideT);ib.style.display="none";shown=false}
-function banner(txt){if(shown)return;shown=true;ib.innerHTML="<span>"+txt+"</span><span style='display:flex;gap:8px;align-items:center;flex:none'><b style='background:#fff;color:#c40500;padding:6px 14px;border-radius:20px;font-size:13px'>Install</b><button id='ix' aria-label='Close'>✕</button></span>";ib.style.display="flex";hideT=setTimeout(hideBanner,20000)}
+function banner(txt){if(shown)return;shown=true;ib.innerHTML="<span>"+txt+"</span><span style='display:flex;gap:8px;align-items:center;flex:none'><b style='background:#fff;color:#c40500;padding:6px 14px;border-radius:20px;font-size:13px'>Install</b><button id='ix' aria-label='Close'>✕</button></span>";ib.style.display="flex"}
 function doInstall(){
- if(dp){const e=dp;dp=null;e.prompt();e.userChoice.then(r=>{if(r.outcome==="accepted"){setInst();hideBanner()}})}
+ if(dp){const e=dp;dp=null;e.prompt();e.userChoice.then(r=>{if(r.outcome==="accepted"){setInst();hideBanner()}else hideBanner()})}
+ else if(IOS||INAPP)showHelp();
  else{const h=ev=>{clearTimeout(t);ev.preventDefault();dp=ev;doInstall()};const t=setTimeout(()=>{removeEventListener("beforeinstallprompt",h);showHelp()},1600);addEventListener("beforeinstallprompt",h,{once:true})}
 }
 if(standalone()){setInst()}else{
  addEventListener("beforeinstallprompt",e=>{e.preventDefault();dp=e;clrInst();if(!dism)banner("📲 Install PAKISTAN FF GUILD app")});
  try{if(navigator.getInstalledRelatedApps)navigator.getInstalledRelatedApps().then(a=>{if(a&&a.length){setInst();hideBanner()}}).catch(()=>{})}catch(e){}
- setTimeout(()=>{if(!isInst()&&!dism)banner("📲 Install PAKISTAN FF GUILD app")},1800)}
+ setTimeout(()=>{if(IOS&&!isInst()&&!dism)banner("📲 Install PAKISTAN FF GUILD app")},1800)}
 ib.onclick=e=>{if(e.target.closest("#ix")){dism=true;hideBanner();return}doInstall()};
 addEventListener("appinstalled",()=>{setInst();hideBanner();toast("✅ App installed!")});
 addEventListener("offline",()=>toast("📴 Offline mode – saved pages still work",true));
@@ -589,11 +589,6 @@ addEventListener("message",e=>{
   else if(d.kind==="chat-notify"&&typeof toast==="function"){toast("💬 "+d.title+": "+d.body)}
 });
 if("serviceWorker" in navigator)navigator.serviceWorker.addEventListener("message",e=>{const d=e.data;if(d&&typeof d==="object"&&"room" in d)openChat(d.room||"")});
-const closeMenu=()=>{if(document.getElementById("menu").classList.contains("on"))document.getElementById("mbtn").click()};
-const im=document.getElementById("installMenu");
-if(im){if(matchMedia("(display-mode: standalone)").matches||navigator.standalone===true)im.style.display="none";im.addEventListener("click",e=>{e.preventDefault();closeMenu();if(typeof doInstall==="function")doInstall()})}
-const nm=document.getElementById("notifMenu");
-if(nm){if(!("Notification" in window)||Notification.permission==="granted")nm.style.display="none";nm.addEventListener("click",e=>{e.preventDefault();closeMenu();Notification.requestPermission().then(p=>{if(p==="granted"){nm.style.display="none";if(typeof toast==="function")toast("🔔 Chat notifications are ON")}else if(typeof toast==="function")toast("Notifications are blocked. Allow them in Chrome site settings.",true)})})}
 if(/^#chat(\/|$)/.test(location.hash))openChat(decodeURIComponent(location.hash.slice(6)),true);
 else if(has())(window.requestIdleCallback||setTimeout)(()=>mkFrame(),3500);
 })();
