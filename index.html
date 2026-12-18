@@ -1,597 +1,180 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes, viewport-fit=cover">
-<title>PAKISTAN FF GUILD | Official Free Fire Guild | Top 5 PK | Rusher &amp; Survivor Roles</title>
-<meta name="google-site-verification" content="google11c8d08867dbabe8.html">
-<link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="icon-180.png">
-<link rel="icon" type="image/png" href="icon-192.png">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="PK FF GUILD">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="#e10600">
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-6XQ2KW3294"></script>
-<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-6XQ2KW3294');</script>
-<meta name="description" content="PAKISTAN FF GUILD — Pakistan’s #1 Free Fire Guild. Top 5 PK leaderboard. Elite Rusher (150+ points) &amp; Survivor (100+ points) roles. Daily Guild Wars 7PM–11PM PKT.">
-<meta name="keywords" content="Pakistan FF Guild, Free Fire Pakistan, FF Guild PK, Top 5 Free Fire, Rusher Guild, Survivor Guild, FF Pakistan Esports">
-<meta name="author" content="PAKISTAN FF GUILD">
-<meta name="robots" content="index, follow">
-<link rel="canonical" href="https://pakistanffguild.github.io/com/">
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="PAKISTAN FF GUILD">
-<meta property="og:url" content="https://pakistanffguild.github.io/com/">
-<meta property="og:title" content="PAKISTAN FF GUILD | Top 5 PK Free Fire Guild">
-<meta property="og:description" content="Join the elite — Rusher 150+ | Survivor 100+. Daily guild wars, pro coaching, tournaments.">
-<meta property="og:image" content="https://placehold.co/1200x630/ff4d00/ffffff?text=PAKISTAN+FF+GUILD">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="PAKISTAN FF GUILD | Top 5 PK">
-<meta name="twitter:description" content="Elite Free Fire guild from Pakistan. Rusher 150+ | Survivor 100+.">
-<meta name="twitter:image" content="https://placehold.co/1200x630/ff4d00/ffffff?text=PAKISTAN+FF+GUILD">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"PAKISTAN FF GUILD","url":"https://pakistanffguild.github.io/com/","logo":"https://placehold.co/512x512/ff4d00/ffffff?text=PFF","email":"pakistanffguild@gmail.com","contactPoint":[{"@type":"ContactPoint","name":"Guild Leader","telephone":"+923447041131","contactType":"Guild Recruitment"},{"@type":"ContactPoint","name":"Acting Leader","telephone":"+923055826220","contactType":"Guild Recruitment"}]}</script>
-<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#075E54">
+<title>CHATVERSE</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <style>
-:root{--bg:#07070b;--card:#101018;--o:#ff2a1f;--r:#e10600;--g:#f5c542;--txt:#f5f5f8;--mut:#9b9bab;--bd:rgba(255,255,255,.09);--fire:linear-gradient(120deg,#f5c542,#ff2a1f 45%,#e10600);color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px)}
-html{scroll-behavior:smooth;scroll-padding-top:90px}
+:root{--g:#25D366;--g2:#075E54;--dk:#101820;--bg:#F5F7F8;--tx:#101820;--card:#fff;--mine:#d9fdd3;--line:#e3e8ea}
+@media(prefers-color-scheme:dark){:root{--bg:#0b141a;--tx:#e9edef;--card:#101820;--mine:#005c4b;--line:#223039}}
 *{box-sizing:border-box;margin:0}
-body{background:var(--bg);color:var(--txt);font-family:Inter,"Segoe UI",system-ui,sans-serif;font-size:16.5px;line-height:1.65;overflow-x:hidden}
-body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:120}
-h1,h2,h3,.sora{font-family:Sora,Inter,system-ui,sans-serif;letter-spacing:-.02em}
-a{color:inherit;text-decoration:none}
-.aur{position:fixed;inset:0;z-index:-1;overflow:hidden}
-.aur i{position:absolute;border-radius:50%;filter:blur(90px);opacity:.5;animation:dr 18s ease-in-out infinite alternate}
-.aur i:nth-child(1){width:520px;height:520px;background:#e10600;top:-120px;left:-120px}
-.aur i:nth-child(2){width:460px;height:460px;background:#f5c542;right:-100px;top:30%;animation-delay:-6s;opacity:.28}
-.aur i:nth-child(3){width:520px;height:520px;background:#8a0300;left:25%;bottom:-200px;animation-delay:-11s;opacity:.35}
-@keyframes dr{to{transform:translate(90px,60px) scale(1.15)}}
-#glow{position:fixed;width:420px;height:420px;margin:-210px 0 0 -210px;border-radius:50%;background:radial-gradient(circle,rgba(225,6,0,.16),transparent 65%);pointer-events:none;z-index:0;left:-500px;top:0}
-#prog{position:fixed;top:env(safe-area-inset-top,0px);left:0;height:3px;width:0;background:var(--fire);z-index:130;box-shadow:0 0 12px var(--o)}
-/* fire logo */
-.fl{display:block;transform-origin:50% 100%;animation:fk 1.1s ease-in-out infinite;filter:drop-shadow(0 0 10px rgba(225,6,0,.85))}
-@keyframes fk{0%,100%{transform:scale(1) rotate(-1deg)}25%{transform:scale(1.05,.96) rotate(1.6deg)}50%{transform:scale(.97,1.06) rotate(-1.2deg)}75%{transform:scale(1.03,1) rotate(1deg)}}
-#loader{position:fixed;inset:0;background:#050507;z-index:200;display:grid;place-items:center;transition:opacity .7s,visibility .7s;text-align:center}#loader.off{opacity:0;visibility:hidden}
-#loader .fl{width:90px;margin:auto}.lb{width:200px;height:4px;background:#1c1c26;border-radius:4px;margin:20px auto 0;overflow:hidden}.lb i{display:block;height:100%;width:0;background:var(--fire);animation:ld 1.4s forwards}@keyframes ld{to{width:100%}}
-/* nav */
-#nav{position:fixed;top:calc(14px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);width:min(940px,calc(100% - 24px));z-index:100;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px 8px 16px;background:rgba(16,16,24,.62);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid var(--bd);border-radius:60px;box-shadow:0 10px 40px rgba(0,0,0,.5)}
-.brand{display:flex;align-items:center;gap:10px;font:800 15px Sora}.brand .fl{width:26px}.brand b{background:var(--fire);-webkit-background-clip:text;background-clip:text;color:transparent}
-.nr{display:flex;gap:8px;align-items:center}
-.btn{position:relative;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 26px;border-radius:50px;font:700 14px Sora;cursor:pointer;border:0;transition:.3s;white-space:nowrap}
-.btn::after{content:"";position:absolute;top:0;left:-80%;width:50%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.45),transparent);transform:skewX(-20deg);transition:.6s}.btn:hover::after{left:140%}
-.b1{background:linear-gradient(135deg,#e10600,#8a0300);color:#fff;box-shadow:0 8px 30px rgba(225,6,0,.5)}.b1:hover{transform:translateY(-3px);box-shadow:0 14px 40px rgba(225,6,0,.75)}
-.b2{background:transparent;color:var(--g);border:2px solid var(--g)}.b2:hover{background:var(--g);color:#000;transform:translateY(-3px);box-shadow:0 10px 30px rgba(245,197,66,.4)}
-.b3{background:#25D366;color:#04210f}.b3:hover{transform:translateY(-3px)}
-.sm{padding:9px 20px;font-size:13px}
-#mbtn{width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.08);border:1px solid var(--bd);cursor:pointer;display:flex;flex-direction:column;gap:5px;align-items:center;justify-content:center}
-#mbtn i{width:18px;height:2px;background:#fff;border-radius:2px;transition:.35s}#mbtn.on i:nth-child(1){transform:translateY(7px) rotate(45deg)}#mbtn.on i:nth-child(2){opacity:0}#mbtn.on i:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
-#menu{position:fixed;inset:0;z-index:90;background:rgba(7,7,11,.92);backdrop-filter:blur(26px);display:flex;flex-direction:column;justify-content:center;padding:100px 8vw 40px;opacity:0;visibility:hidden;transition:.45s;overflow-y:auto}
-#menu.on{opacity:1;visibility:visible}
-#menu a{font:800 clamp(26px,6vw,46px) Sora;color:#fff;padding:5px 0;display:flex;align-items:baseline;gap:16px;transform:translateY(30px);opacity:0;transition:.5s}
-#menu.on a{transform:none;opacity:1}#menu a small{font:600 13px Sora;color:var(--o);width:26px}
-#menu a:hover{background:var(--fire);-webkit-background-clip:text;background-clip:text;color:transparent;padding-left:14px}
-#install{display:none;position:fixed;top:calc(80px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);width:min(560px,calc(100% - 24px));z-index:101;background:var(--fire);color:#fff;padding:11px 18px;border-radius:16px;font-weight:700;cursor:pointer;align-items:center;justify-content:space-between;gap:10px}
-#install button{background:none;border:0;color:#fff;font-size:20px;cursor:pointer}
-section{max-width:1180px;margin:auto;padding:100px 22px 10px;position:relative;z-index:1}
-.eb{display:inline-flex;align-items:center;gap:8px;font:700 12px Sora;letter-spacing:.18em;text-transform:uppercase;color:var(--o);margin-bottom:8px}.eb .fl{width:14px}
-h2{font-size:clamp(28px,5.4vw,46px);line-height:1.12;font-weight:800;margin-bottom:10px}
-.gt{background:linear-gradient(100deg,#f5c542,#ff2a1f,#e10600,#f5c542);background-size:200% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:sh 5s linear infinite}@keyframes sh{to{background-position:200% center}}
-.sb{color:var(--mut);margin-bottom:34px;max-width:620px}
-.gc{position:relative;background:linear-gradient(#11111a,#11111a) padding-box,linear-gradient(135deg,rgba(225,6,0,.65),rgba(255,255,255,.06) 45%,rgba(225,6,0,.5)) border-box;border:1px solid transparent;border-radius:24px;padding:24px;transition:transform .25s,box-shadow .3s}
-.gc:hover{box-shadow:0 20px 60px rgba(225,6,0,.22)}
-.tilt{transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));will-change:transform}
-.tilt::before{content:"";position:absolute;inset:0;border-radius:inherit;background:radial-gradient(260px circle at var(--mx,50%) var(--my,0%),rgba(245,197,66,.16),transparent 60%);opacity:0;transition:.3s;pointer-events:none}.tilt:hover::before{opacity:1}
-.gc h3{font-size:17px;margin-bottom:6px}.gc p,.gc li{color:var(--mut);font-size:15.5px}.gc ul{margin-left:18px}.gc p b{color:#fff}
-.grid{display:grid;gap:20px;grid-template-columns:repeat(auto-fill,minmax(270px,1fr))}.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px}
-.ico{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;font-size:26px;background:linear-gradient(135deg,rgba(245,197,66,.2),rgba(225,6,0,.25));border:1px solid rgba(245,197,66,.35);margin-bottom:14px}
-/* hero */
-.hero{min-height:100vh;padding-top:120px;display:grid;grid-template-columns:1.25fr 1fr;gap:30px;align-items:center;max-width:1180px}
-#em{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1}
-.chip{display:inline-flex;align-items:center;gap:8px;padding:7px 16px;border-radius:40px;background:rgba(245,197,66,.1);border:1px solid rgba(245,197,66,.4);font:700 12px Sora;color:var(--g)}
-.chip i{width:8px;height:8px;border-radius:50%;background:#2ee86b;box-shadow:0 0 10px #2ee86b;animation:bl 1.4s infinite}@keyframes bl{50%{opacity:.3}}
-.hero h1{font-size:clamp(40px,8.4vw,92px);line-height:1;font-weight:800;margin:18px 0 12px}
-.rot{font:700 clamp(15px,2.6vw,21px) Sora;color:var(--mut);margin-bottom:14px;min-height:1.6em}.rot b{color:#fff;display:inline-block;transition:.4s}
-.hero p.d{color:var(--mut);max-width:560px;margin-bottom:26px}.hero p.d b{color:var(--g)}
-.gap{display:flex;gap:12px;flex-wrap:wrap}
-.sh{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:24px;font-size:14px;color:var(--mut)}.sh a{padding:6px 14px;border-radius:30px;font:700 11px Sora;border:1px solid var(--bd);background:rgba(255,255,255,.05);transition:.25s}.sh a:hover{background:var(--o);border-color:var(--o);color:#fff;transform:translateY(-2px)}
-.emb{position:relative;aspect-ratio:1;width:min(100%,400px);margin:auto;display:grid;place-items:center}
-.emb .rg{position:absolute;inset:0;border-radius:50%;border:1px dashed rgba(245,197,66,.45);animation:rt 26s linear infinite}
-.emb .rg:nth-child(2){inset:10%;border:1px solid rgba(245,197,66,.25);animation-duration:18s;animation-direction:reverse}
-.emb .rg:nth-child(3){inset:21%;border:2px solid transparent;background:linear-gradient(var(--bg),var(--bg)) padding-box,conic-gradient(from 0deg,var(--r),var(--g),transparent 60%,var(--r)) border-box;animation-duration:7s}
-.emb .rg::after{content:"";position:absolute;top:-5px;left:50%;width:10px;height:10px;border-radius:50%;background:var(--g);box-shadow:0 0 16px var(--g)}
-@keyframes rt{to{transform:rotate(360deg)}}
-.emb .fl{position:relative;width:46%;filter:drop-shadow(0 0 34px rgba(225,6,0,.95))}
-.emb::after{content:"";position:absolute;inset:25%;border-radius:50%;background:radial-gradient(circle,rgba(225,6,0,.4),transparent 70%);animation:pu 2.2s ease-in-out infinite;z-index:-1}@keyframes pu{50%{transform:scale(1.25);opacity:.6}}
-.stats{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:16px;margin-top:20px}
-.st{text-align:center;padding:20px 12px}.st b{display:block;font:800 34px Sora;background:var(--fire);-webkit-background-clip:text;background-clip:text;color:transparent}.st span{font-size:13px;color:var(--mut);text-transform:uppercase;letter-spacing:.1em}
-/* members marquee */
-.mq{overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);-webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);margin-bottom:16px}
-.mq::-webkit-scrollbar{display:none}
-.mq div{display:flex;gap:16px;width:max-content;padding:12px 4px}
-.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}.chips button{font:700 12.5px Sora;padding:9px 18px;border-radius:30px;background:rgba(255,255,255,.06);border:1px solid var(--bd);color:#fff;cursor:pointer;transition:.25s}.chips button.on{background:var(--fire);border-color:transparent}
-.mres{display:none;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:14px;margin-bottom:10px}.mres .mc{flex:none}
-.mc{flex:0 0 210px;text-align:center;padding:18px 12px;border-radius:22px;background:linear-gradient(160deg,#171722,#0f0f17);border:1px solid var(--bd);transition:.3s}.mc:hover{border-color:var(--o);transform:translateY(-6px);box-shadow:0 14px 40px rgba(225,6,0,.3)}
-.av{width:68px;height:68px;border-radius:50%;padding:3px;background:conic-gradient(var(--r),var(--g),var(--o),var(--r));margin:0 auto 10px;animation:rt 8s linear infinite paused}.mc:hover .av,.gc:hover .av{animation-play-state:running}
-.av i{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;background:#14141c;font:800 18px Sora;font-style:normal;color:var(--g);animation:rt 8s linear infinite reverse paused}.mc:hover .av i,.gc:hover .av i{animation-play-state:running}
-.av.l{width:96px;height:96px}.av.l i{font-size:26px}
-.mc b{display:block;font:700 15px Sora;line-height:1.25}.mc small{display:block;color:var(--mut);font-size:12.5px;margin:3px 0}.mc em{display:block;font:800 15px Sora;font-style:normal;margin:2px 0 8px;color:var(--g)}
-.rb{display:inline-block;font:700 11px Sora;padding:3px 12px;border-radius:20px;background:linear-gradient(135deg,var(--o),var(--r));color:#fff}.rb.s{background:rgba(255,255,255,.1);color:#d7d7e0}
-.cn{display:flex;gap:10px;justify-content:center;margin:10px 0 6px}.cn button{width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,.07);border:1px solid var(--bd);color:#fff;cursor:pointer;font-size:16px;transition:.25s}.cn button:hover{background:var(--o);border-color:var(--o);color:#fff}
-.trk{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0;text-align:center}.trk div{background:rgba(0,0,0,.3);border-radius:14px;padding:10px 2px}.trk b{display:block;font:800 24px Sora;color:var(--g)}.trk span{font-size:11.5px;color:var(--mut)}
-.pill{display:inline-block;font:700 11px Sora;padding:4px 12px;border-radius:20px;background:rgba(225,6,0,.15);color:var(--o);border:1px solid rgba(225,6,0,.35);margin-bottom:10px}
-.soc{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px}.soc a{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.07);border:1px solid var(--bd);font:700 11px Sora;color:#ddd;transition:.25s}.soc a:hover{background:var(--fire);color:#fff;transform:translateY(-4px) rotate(8deg)}
-.ctr{text-align:center}
-.i{width:1.15em;height:1.15em;flex:none;vertical-align:-.2em}
-.btn .i{width:18px;height:18px}.sh a{display:inline-flex;align-items:center;gap:6px}.sh a .i{width:14px;height:14px}.soc a .i{width:17px;height:17px}#wab .i{width:34px;height:34px}
-.av i{position:relative;overflow:hidden}.av i img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%}
-.wchip{display:inline-flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 16px;padding:9px 16px;border-radius:14px;background:rgba(255,255,255,.06);border:1px solid var(--bd);font:600 13px Sora;color:#fff}.wchip em{font-style:normal;color:var(--mut);font-weight:500}
-/* AI chat assistant */
-#cbt{position:relative;width:62px;height:62px;border-radius:50%;border:2px solid var(--g);background:linear-gradient(135deg,#e10600,#8a0300);cursor:pointer;display:grid;place-items:center;box-shadow:0 8px 30px rgba(225,6,0,.55);animation:cpl 2.4s infinite}
-#cbt .fl{width:26px}#cbt b{position:absolute;right:-4px;top:-5px;background:var(--g);color:#000;font:800 10px Sora;padding:2px 7px;border-radius:10px}
-#cbt.n::after{content:"";position:absolute;left:1px;top:1px;width:13px;height:13px;border-radius:50%;background:#2ee86b;border:2px solid #07070a}
-@keyframes cpl{0%{box-shadow:0 0 0 0 rgba(225,6,0,.6)}70%,100%{box-shadow:0 0 0 20px rgba(225,6,0,0)}}
-#cp{position:fixed;right:16px;bottom:calc(172px + env(safe-area-inset-bottom,0px));width:min(390px,calc(100vw - 24px));height:min(540px,calc(100vh - 270px));min-height:320px;display:none;flex-direction:column;background:rgba(14,14,20,.97);backdrop-filter:blur(18px);border:1px solid rgba(245,197,66,.4);border-radius:22px;box-shadow:0 20px 70px rgba(0,0,0,.7),0 0 40px rgba(225,6,0,.25);z-index:96;overflow:hidden}
-#cp.on{display:flex;animation:fi .3s}
-.ch{display:flex;align-items:center;gap:12px;padding:14px 16px;background:linear-gradient(135deg,rgba(225,6,0,.4),rgba(245,197,66,.12));border-bottom:1px solid var(--bd)}
-.ch .fl{width:26px}.ch b{font:700 15px Sora;display:block;line-height:1.2}.ch small{color:var(--mut);font-size:12px;display:flex;align-items:center;gap:6px}.ch small i{width:8px;height:8px;border-radius:50%;background:#2ee86b;box-shadow:0 0 8px #2ee86b}
-.ch button{margin-left:auto;background:rgba(255,255,255,.08);border:0;color:#fff;width:32px;height:32px;border-radius:50%;cursor:pointer}
-.cm{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px;scroll-behavior:smooth}
-.mb{max-width:90%;padding:10px 14px;border-radius:18px;font-size:14.5px;line-height:1.5;animation:fi .3s;word-wrap:break-word}
-.mb.b{align-self:flex-start;background:rgba(255,255,255,.07);border:1px solid var(--bd);border-bottom-left-radius:4px}
-.mb.u{align-self:flex-end;background:linear-gradient(135deg,#e10600,#8a0300);color:#fff;border-bottom-right-radius:4px}
-.acs{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
-.ac{font:600 12px Sora;padding:6px 12px;border-radius:20px;border:1px solid var(--g);color:var(--g);transition:.2s}.ac:hover{background:var(--g);color:#000}
-.ty{display:flex;gap:5px;padding:14px 16px}.ty i{width:7px;height:7px;border-radius:50%;background:var(--g);animation:tb 1s infinite}.ty i:nth-child(2){animation-delay:.15s}.ty i:nth-child(3){animation-delay:.3s}
-@keyframes tb{0%,60%,100%{transform:none;opacity:.4}30%{transform:translateY(-5px);opacity:1}}
-#cchips{display:flex;gap:6px;overflow-x:auto;padding:4px 12px 8px;scrollbar-width:none}#cchips::-webkit-scrollbar{display:none}
-#cchips button{flex:none;font:600 12px Sora;padding:7px 13px;border-radius:20px;background:rgba(245,197,66,.1);border:1px solid rgba(245,197,66,.4);color:var(--g);cursor:pointer;white-space:nowrap}#cchips button:hover{background:var(--g);color:#000}
-#cf{display:flex;gap:8px;padding:10px 12px 12px;border-top:1px solid var(--bd)}
-#cf input{border-radius:30px;padding:11px 16px}#cf .cs{flex:none;width:44px;height:44px;border-radius:50%;border:0;background:linear-gradient(135deg,#e10600,#8a0300);color:#fff;font-size:16px;cursor:pointer}
-/* forms */
-input,select,textarea{background:rgba(0,0,0,.4);border:1px solid var(--bd);border-radius:14px;color:var(--txt);padding:13px 16px;font:inherit;width:100%;transition:.25s}
-input:focus,select:focus,textarea:focus{outline:0;border-color:var(--o);box-shadow:0 0 0 4px rgba(225,6,0,.18)}
-label{font:600 12px Sora;color:var(--g);letter-spacing:.04em;text-transform:uppercase}
-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}.f small{color:#ff6b5e;display:block;min-height:17px;font-size:12.5px;font-weight:600}.f .bad{border-color:#ff4a3a}.full{grid-column:1/-1}
-#cst{text-align:center;font-weight:600;margin-top:6px}
-.ci p{margin-bottom:10px}.ci b{color:#fff}.ci a{color:var(--g)}
-.tools{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:24px}.tools input{flex:1 1 230px}
-.faq{background:rgba(255,255,255,.04);border:1px solid var(--bd);border-radius:18px;padding:16px 22px;margin-bottom:12px;cursor:pointer;transition:.3s}.faq:hover{border-color:rgba(225,6,0,.5)}
-.faq b{font:700 16.5px Sora}.faq b::after{content:"+";float:right;color:var(--o);font-size:24px;line-height:1;transition:.3s}.faq.on b::after{content:"–"}.faq p{display:none;color:var(--mut);margin-top:10px}.faq.on p{display:block;animation:fi .4s}.faq.on{border-color:var(--o);background:rgba(225,6,0,.07)}@keyframes fi{from{opacity:0;transform:translateY(-6px)}}
-.stars{color:var(--g);letter-spacing:3px}
-.nl{text-align:center;background:linear-gradient(135deg,rgba(225,6,0,.22),rgba(225,6,0,.12)),#11111a}
-footer{margin-top:110px;border-top:1px solid var(--bd);background:linear-gradient(180deg,transparent,rgba(225,6,0,.1));padding:50px 22px calc(34px + env(safe-area-inset-bottom,0px));text-align:center}
-footer .fl{width:54px;margin:0 auto 10px}footer p{color:var(--mut);font-size:14.5px;margin-top:12px}footer .lk a{color:var(--g);cursor:pointer;border-bottom:1px dashed var(--g)}
-#modal{position:fixed;inset:0;background:rgba(0,0,0,.75);backdrop-filter:blur(8px);z-index:150;display:none;align-items:center;justify-content:center;padding:20px}#modal.on{display:flex}#modal .gc{max-width:540px;width:100%;max-height:82vh;overflow:auto;animation:fi .35s}
-#toasts{position:fixed;left:50%;transform:translateX(-50%);top:calc(84px + env(safe-area-inset-top,0px));z-index:140;display:flex;flex-direction:column;gap:10px;width:calc(100% - 28px);max-width:420px}
-.toast{background:rgba(20,20,30,.95);border:1px solid var(--o);border-radius:16px;padding:13px 18px;box-shadow:0 10px 40px rgba(225,6,0,.3);animation:fi .35s;font-weight:600}.toast.err{border-color:#ff4a3a}
-#wa{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:95;display:flex;flex-direction:column;align-items:flex-end;gap:12px}
-#wam{display:none;flex-direction:column;gap:6px;background:rgba(18,18,26,.92);backdrop-filter:blur(16px);border:1px solid var(--bd);border-radius:20px;padding:10px;min-width:230px;animation:fi .3s}
-#wam a{padding:10px 14px;border-radius:12px;font-weight:600;font-size:14.5px;transition:.2s}#wam a:hover{background:var(--fire);color:#fff}
-#wab{width:62px;height:62px;border-radius:50%;border:0;background:#25D366;color:#04210f;font:800 15px Sora;cursor:pointer;box-shadow:0 8px 30px rgba(37,211,102,.5);animation:wp 2.2s infinite}
-@keyframes wp{0%{box-shadow:0 0 0 0 rgba(37,211,102,.6)}70%,100%{box-shadow:0 0 0 22px rgba(37,211,102,0)}}
-.rev{opacity:0;transform:translateY(40px);transition:opacity .9s,transform .9s cubic-bezier(.2,.7,.2,1)}.rev.in{opacity:1;transform:none}
-.grid>.rev:nth-child(2){transition-delay:.08s}.grid>.rev:nth-child(3){transition-delay:.16s}.grid>.rev:nth-child(4){transition-delay:.24s}
-@media(max-width:860px){.hero{grid-template-columns:1fr;padding-top:110px}.emb{width:min(70%,280px);order:-1}.nr .btn.sm{display:none}#glow{display:none}}
-@media(max-width:480px){.brand{font-size:12.5px}.brand .fl{width:22px}}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.rev{opacity:1;transform:none}}
-#chatx{position:fixed;inset:0;z-index:150;background:#07070b;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);display:none}
-#chatx.on{display:block}
-#chatx iframe{width:100%;height:100%;border:0;display:block;background:#07070b}
-#chatOpen{position:relative;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.08);border:1px solid var(--bd);cursor:pointer;display:grid;place-items:center;font-size:20px;line-height:1;color:#fff;padding:0}#chatOpen[data-n]::after{content:attr(data-n);position:absolute;top:-7px;right:-4px;background:var(--g);color:#000;font:800 10px Sora;padding:2px 6px;border-radius:10px;box-shadow:0 0 10px rgba(245,197,66,.7)}
+html,body{height:100%}
+body{font:16px system-ui,sans-serif;background:var(--bg);color:var(--tx)}
+button,input{font:inherit}
+#app{height:100%;max-width:720px;margin:auto;display:flex;flex-direction:column;background:var(--bg)}
+header{background:var(--g2);color:#fff;padding:12px 14px;padding-top:calc(12px + env(safe-area-inset-top,0px));display:flex;align-items:center;gap:10px}
+header h1{font-size:19px;flex:1}
+header button{background:none;border:0;color:#fff;font-size:15px;padding:6px}
+.logo{font-weight:800;color:var(--g)}
+.auth{padding:24px;display:flex;flex-direction:column;gap:12px;margin:auto 0}
+.auth h2{color:var(--g2)}
+input{padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--tx);width:100%}
+.btn{background:var(--g);color:#06361c;border:0;padding:12px;border-radius:10px;font-weight:700}
+.link{background:none;border:0;color:var(--g2);text-decoration:underline}
+.msg-note{font-size:14px;min-height:18px;color:#c0392b}
+.list{flex:1;overflow:auto}
+.row{display:flex;gap:12px;padding:12px 14px;border-bottom:1px solid var(--line);align-items:center;cursor:pointer;background:var(--card)}
+.av{width:44px;height:44px;border-radius:50%;background:var(--g2);color:#fff;display:grid;place-items:center;font-weight:700;flex:none}
+.sub{font-size:13px;opacity:.65}
+.empty{padding:30px;text-align:center;opacity:.6}
+.search{padding:10px 14px;background:var(--card)}
+#msgs{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:6px}
+.b{max-width:80%;padding:8px 11px;border-radius:14px;background:var(--card);word-wrap:break-word;white-space:pre-wrap}
+.b.me{align-self:flex-end;background:var(--mine)}
+.b small{display:block;font-size:11px;opacity:.55;text-align:right;margin-top:2px}
+.compose{display:flex;gap:8px;padding:8px;padding-bottom:calc(8px + env(safe-area-inset-bottom,0px));background:var(--card)}
+.compose button{width:46px;border:0;border-radius:50%;background:var(--g);font-size:18px}
+.hide{display:none!important}
 </style>
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
-<linearGradient id="g1" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#c40500"/><stop offset=".55" stop-color="#ff2a1f"/><stop offset="1" stop-color="#f5c542"/></linearGradient>
-<linearGradient id="g2" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#f5c542"/><stop offset="1" stop-color="#ffdf7a"/></linearGradient>
-<symbol id="fire" viewBox="0 0 100 124"><path fill="url(#g1)" d="M52 3C56 24 82 38 82 70c0 28-16 46-32 52C32 116 18 98 18 72c0-16 8-26 16-36 2 10 7 15 12 18C42 34 44 16 52 3z"/><path fill="url(#g2)" d="M50 62c4 12 17 20 17 38 0 14-8 20-17 24-9-4-17-12-17-24 0-10 7-17 11-24 2 5 4 8 6 10-1-8-1-16 0-24z"/></symbol>
-<symbol id="i-wa" viewBox="0 0 24 24"><path fill="currentColor" d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></symbol>
-<symbol id="i-x" viewBox="0 0 24 24"><path fill="currentColor" d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"/></symbol>
-<symbol id="i-yt" viewBox="0 0 24 24"><path fill="currentColor" d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></symbol>
-<symbol id="i-fb" viewBox="0 0 24 24"><path fill="currentColor" d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></symbol>
-<symbol id="i-li" viewBox="0 0 24 24"><path fill="currentColor" d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></symbol>
-<symbol id="i-tt" viewBox="0 0 24 24"><path fill="currentColor" d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></symbol>
-<symbol id="i-ig" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.5" cy="6.5" r="1.3" fill="currentColor"/></symbol>
-</defs></svg>
-<div class="aur"><i></i><i></i><i></i></div><div id="glow"></div><div id="prog"></div>
-<div id="loader"><div><svg class="fl" viewBox="0 0 100 124"><use href="#fire"/></svg><div class="sora" style="margin-top:18px;font-weight:700;color:var(--g);letter-spacing:.2em;font-size:13px">LOADING BATTLEFIELD</div><div class="lb"><i></i></div></div></div>
-
-<header id="nav"><a href="#home" class="brand"><svg class="fl" viewBox="0 0 100 124"><use href="#fire"/></svg>PAKISTAN <b>FF GUILD</b></a>
-<div class="nr"><button id="chatOpen" aria-label="Guild Chat" title="Guild Chat">💬</button><a href="#contact" class="btn b1 sm">🔥 Join Guild</a><button id="mbtn" aria-label="Menu"><i></i><i></i><i></i></button></div></header>
-<div id="install"><span>📲 Install PAKISTAN FF GUILD</span><button id="ix" aria-label="Close">✕</button></div>
-<nav id="menu"><a href="#home"><small>01</small>Home</a><a href="#about"><small>02</small>About</a><a href="#members"><small>03</small>Members</a><a href="#services"><small>04</small>Services</a><a href="#team"><small>05</small>Leaders</a><a href="#contact"><small>06</small>Contact</a><a href="#faq"><small>07</small>FAQ</a><a href="#feedback"><small>08</small>Feedback</a><a href="#blog"><small>09</small>Blog</a><a href="#" id="chatMenu"><small>10</small>Guild Chat</a><a href="#" id="legalOpen"><small>11</small>Legal</a></nav>
-
-<section id="home" class="hero"><canvas id="em"></canvas>
-<div>
-<span class="chip"><i></i>OFFICIAL TOP 5 PK GUILD</span>
-<h1><span class="gt">PAKISTAN FF GUILD</span></h1>
-<div class="rot">Elite <b id="rw">Rusher</b> &amp; Survivor Roles · War 7PM – 11PM PKT</div>
-<div class="wchip">⚔ <span id="wdays"></span> · 7PM–11PM PKT <em id="wnext"></em></div>
-<p class="d">Welcome to <b>PAKISTAN FF GUILD</b> — the home of Pakistan’s most disciplined and skilled Free Fire warriors. We specialize in training elite <b>Rushers (150+ glory points)</b> and <b>Survivors (100+ points)</b>. Weekly guild wars run from <b>7:00 PM to 11:00 PM Pakistan Time</b>.</p>
-<div class="gap"><a href="#contact" class="btn b1">🔥 Join Guild Now</a><a href="https://wa.me/923447041131?text=I%20want%20to%20join%20PAKISTAN%20FF%20GUILD" target="_blank" rel="noopener" class="btn b3"><svg class="i"><use href="#i-wa"/></svg>WhatsApp</a><a href="#members" class="btn b2">View Members</a></div>
-<div class="sh">Share:<a target="_blank" rel="noopener" href="https://wa.me/?text=Join%20PAKISTAN%20FF%20GUILD%20https://pakistanffguild.github.io/com/">WhatsApp</a><a target="_blank" rel="noopener" href="https://www.facebook.com/sharer/sharer.php?u=https://pakistanffguild.github.io/com/">Facebook</a><a target="_blank" rel="noopener" href="https://twitter.com/intent/tweet?text=Join%20PAKISTAN%20FF%20GUILD&url=https://pakistanffguild.github.io/com/">Twitter</a></div>
-</div>
-<div class="emb"><div class="rg"></div><div class="rg"></div><div class="rg"></div><svg class="fl" viewBox="0 0 100 124"><use href="#fire"/></svg></div>
-<div class="stats"><div class="gc st tilt"><b data-n="50" data-s="+">0</b><span>Active Warriors</span></div><div class="gc st tilt"><b data-n="32">0</b><span>Win Streak</span></div><div class="gc st tilt"><b>Top 5</b><span>PK Leaderboard</span></div><div class="gc st tilt"><b data-n="6">0</b><span>Seasons Dominant</span></div></div>
-</section>
-
-<section id="about" class="rev"><div class="eb"><svg class="fl" viewBox="0 0 100 124"><use href="#fire"/></svg>Who we are</div><h2>About <span class="gt">PAKISTAN FF GUILD</span></h2><p class="sb">Our history, mission, and achievements</p>
-<div class="two">
-<div class="gc tilt"><div class="ico">🕘</div><h3>Our History</h3><p><b>PAKISTAN FF GUILD</b> was founded in <b>2021</b> by a group of passionate Free Fire players. What started as a small squad of 5 friends has now grown into a powerhouse of <b>50+ active warriors</b>. Within our first year, we broke into the <b>Top 5 PK Leaderboard</b> and have maintained that position for <b>6 consecutive seasons</b>.</p><h3 style="margin-top:18px">🎯 Our Mission</h3><p>To represent Pakistan on the global Free Fire esports stage. We train the next generation of FF pros through structured coaching, daily practice, and a supportive community.</p></div>
-<div class="gc tilt"><div class="ico">🏅</div><h3>Achievements</h3><ul><li><b>Top 5 PK</b> — 6 Seasons</li><li><b>32 Win Streak</b></li><li><b>15+ Players</b> with 200+ Glory Points</li><li><b>Monthly Tournaments</b> with Prizes</li></ul><h3 style="margin-top:18px">❤ Values</h3><p>Discipline · Respect · Excellence · Community</p></div>
-</div></section>
-
-<section id="members" class="rev"><div class="eb"><svg class="fl" viewBox="0 0 100 124"><use href="#fire"/></svg>Roster</div><h2>Guild <span class="gt">Members</span></h2><p class="sb">Meet our 50 active warriors</p>
-<div class="tools" style="margin-bottom:14px"><input id="mq" placeholder="🔍 Search member name..." autocomplete="off" aria-label="Search member"><button class="btn b2" id="mqb" type="button">Search</button></div>
-<div class="chips" id="mf"><button type="button" data-f="all" class="on">All</button><button type="button" data-f="Rusher">🔥 Rushers</button><button type="button" data-f="Survivor">🛡️ Survivors</button></div>
-<p id="mcount" class="sb" style="margin-bottom:14px"></p><div class="mres" id="mres"></div>
-<div id="msl"><div class="mq" id="m1"><div></div></div><div class="mq" id="m2"><div></div></div>
-<div class="cn"><button id="pv" aria-label="Previous">◀</button><button id="nx" aria-label="Next">▶</button></div></div>
-<p class="sb" style="margin:14px auto 0;text-align:center"><b style="color:var(--g)">🔥 Rusher:</b> 150+ Points &nbsp;|&nbsp; <b style="color:var(--g)">🛡️ Survivor:</b> 100+ Points</p></section>
-
-<section id="services" class="rev"><div class="eb"><svg class="fl" viewBox="0 0 100 124"><use href="#fire"/></svg>Perks</div><h2>Guild <span class="gt">Services &amp; Perks</span></h2><p class="sb">Everything we offer to help you become a champion</p><div class="grid" id="svc"></div></section>
-
-<section id="team" class="rev"><div class="eb"><svg class="fl" viewBox="0 0 100 124"><use href="#fire"/></svg>Command</div><h2>Guild <span class="gt">Leadership Team</span></h2><p class="sb">Meet our dedicated leaders</p><div class="grid" id="tm"></div></section>
-
-<section id="contact" class="rev"><div class="eb"><svg class="fl" viewBox="0 0 100 124"><use href="#fire"/></svg>Recruitment</div><h2>Contact &amp; <span class="gt">Join Us</span></h2><p class="sb">Fill out the form and our team will reach out within 24 hours</p>
-<div class="two">
-<div class="gc"><form id="form" novalidate>
-<input type="hidden" name="access_key" value="90fae2cc-9f3a-4893-9357-f08635131ed4"><input type="checkbox" name="botcheck" style="display:none">
-<h3 class="full">✍ Guild Application</h3>
-<div class="f"><label>Full Game Name *</label><input name="game_name"><small></small></div>
-<div class="f"><label>Game UID *</label><input name="game_uid" inputmode="numeric"><small></small></div>
-<div class="f"><label>WhatsApp Number *</label><input name="whatsapp" inputmode="tel" placeholder="03XX-XXXXXXX"><small></small></div>
-<div class="f"><label>Email</label><input name="email" type="email"><small></small></div>
-<div class="f"><label>Preferred Role *</label><select name="role"><option value="">Select</option><option>Rusher</option><option>Survivor</option><option>Both</option></select><small></small></div>
-<div class="f"><label>Current Rank *</label><select name="rank"><option value="">Select</option><option>Elite</option><option>Heroic</option><option>Master</option><option>Grandmaster</option></select><small></small></div>
-<div class="f full"><label>Why do you want to join? *</label><textarea name="message" rows="4"></textarea><small></small></div>
-<button class="btn b1 full" type="submit">🔥 Send Application</button><div id="cst" class="full"></div></form></div>
-<div class="gc ci"><div class="ico">📇</div><h3 style="margin-bottom:14px">Direct Contact</h3>
-<p><b>Leader:</b> <a href="https://wa.me/923447041131">0344 7041131</a></p><p><b>Act Leader:</b> <a href="https://wa.me/923055826220">0305 5826220</a></p><p><b>Guild UID:</b> 1041087402</p><p><b>Email:</b> pakistanffguild@gmail.com</p><p><b>WhatsApp Community:</b> <a href="https://whatsapp.com/channel/0029Vb8rm3n11ulFhRUEYM3x" target="_blank" rel="noopener">Join official community</a></p><p><b>War Timings:</b> <span class="wdl"></span> 7PM–11PM PKT</p><p><b>Schedule:</b> <span id="wnext2"></span></p>
-<div class="sh">Share:<a target="_blank" rel="noopener" href="https://wa.me/?text=Join%20PAKISTAN%20FF%20GUILD%20https://pakistanffguild.github.io/com/">WhatsApp</a><a target="_blank" rel="noopener" href="https://www.facebook.com/sharer/sharer.php?u=https://pakistanffguild.github.io/com/">Facebook</a></div></div>
-</div></section>
-
-<section id="faq" class="rev"><div class="eb"><svg class="fl" viewBox="0 0 100 124"><use href="#fire"/></svg>Answers</div><h2>Frequently Asked <span class="gt">Questions</span></h2>
-<div class="tools"><input id="fq" placeholder="🔍 Search any question (join, glory, rules, WhatsApp…)"><button class="btn b2" id="fb">Search</button></div><div id="fl"></div></section>
-
-<section id="feedback" class="rev"><div class="eb"><svg class="fl" viewBox="0 0 100 124"><use href="#fire"/></svg>Voices</div><h2>Warrior <span class="gt">Testimonials</span></h2><p class="sb"></p>
-<div class="grid" id="ts"></div><div style="text-align:center;margin-top:30px"><button class="btn b2" id="addT">＋ Share Your Story</button></div></section>
-
-<section id="blog" class="rev"><div class="eb"><svg class="fl" viewBox="0 0 100 124"><use href="#fire"/></svg>News</div><h2>Blog &amp; <span class="gt">Updates</span></h2><p class="sb"></p>
-<div class="tools"><input id="bq" placeholder="🔍 Search blog..."><button class="btn b2" id="bb">Search</button></div><div class="grid" id="bl"></div>
-<div class="gc nl" style="margin-top:56px"><h3 class="sora" style="font-size:22px">✉ Subscribe to Our Newsletter</h3><p style="margin:8px 0 18px">Get guild news, tournament announcements, and tips directly!</p>
-<div class="tools" style="justify-content:center;margin:0"><input id="ne" type="email" placeholder="Enter your email" style="max-width:380px"><button class="btn b1" id="nb">Subscribe</button></div><p id="ns" style="margin-top:12px;font-weight:600"></p></div></section>
-
-<footer><svg class="fl" viewBox="0 0 100 124"><use href="#fire"/></svg>
-<div class="sora" style="font-weight:800;font-size:24px">PAKISTAN <span class="gt">FF GUILD</span></div>
-<p style="max-width:560px;margin:10px auto 0">Pakistan’s #1 Free Fire Guild — Top 5 PK Leaderboard.</p>
-<div class="soc" id="fsoc"></div>
-<p>© 2026 PAKISTAN FF GUILD — All Rights Reserved.</p>
-<p class="lk"><a data-l="Privacy Policy">Privacy</a> &nbsp;|&nbsp; <a data-l="Terms of Service">Terms</a> &nbsp;|&nbsp; <a data-l="Cookie Policy">Cookies</a> &nbsp;|&nbsp; <a data-l="Disclaimer">Disclaimer</a></p>
-<p>Powered by <a href="https://nexussolution603.github.io/in/" target="_blank" rel="noopener" style="color:var(--g);font-weight:700">NEXUS SOLUTION</a></p></footer>
-
-<div id="modal"><div class="gc" id="mbox"></div></div><div id="toasts"></div>
-<div id="cp" role="dialog" aria-label="Guild assistant"><div class="ch"><svg class="fl" viewBox="0 0 100 124"><use href="#fire"/></svg><div><b>Guild Assistant</b><small><i></i>Online</small></div><button id="cx" aria-label="Close">✕</button></div><div id="cm" class="cm"></div><div id="cchips"></div><form id="cf" autocomplete="off"><input id="ci" placeholder="Type your question…" maxlength="200" aria-label="Your question"><button class="cs" aria-label="Send">➤</button></form></div>
-<div id="wa"><div id="wam"></div><button id="cbt" class="n" aria-label="Open AI assistant"><svg class="fl" viewBox="0 0 100 124"><use href="#fire"/></svg><b>AI</b></button><button id="wab" aria-label="WhatsApp"><svg class="i"><use href="#i-wa"/></svg></button></div>
-
+<div id="app"></div>
 <script>
-/* ===== Protection (same as original; form inputs excluded so pasting still works) ===== */
-const inF=e=>e.target.closest&&e.target.closest("input,textarea");
-document.addEventListener("contextmenu",e=>e.preventDefault());
-document.addEventListener("selectstart",e=>{if(!inF(e))e.preventDefault()});
-document.addEventListener("keydown",e=>{const k=(e.key||"").toLowerCase();
-if(e.key==="F12"||(e.ctrlKey&&e.shiftKey&&(k==="i"||k==="j"))||(e.ctrlKey&&(k==="u"||k==="s"))){e.preventDefault();alert("🔒 Developer tools are disabled.");return false}
-if(e.ctrlKey&&["c","x","v","p"].includes(k)&&!inF(e)){e.preventDefault();return false}});
-document.addEventListener("dragstart",e=>e.preventDefault());
-/* ===== DATA – swap with API later ===== */
-const LEADERS=[["AHMAD FF","👑 Guild Leader & Founder","Founder, 7+ years experience. Master strategist.","923447041131",["x","tt","yt"],"ahmad ff.jpg"],["INTROVERT FF","🧑‍🚀 Acting Guild Leader","Elite Survivor, manages daily operations.","923055826220",["x","ig"],"introvert ff.jpg"],["HAMMAD FF","♛ Head of Strategy","Esports analyst, designs war strategies.","921548515051",["li"],"hammad ff.jpg"],["AMBIVERT FF","🎓 Training Elder","Rusher specialist, handles new member trials.","923243086936",["yt","tt"],"onefire ff.jpg"]];
-const M="MOON FF|170|17517|R;ASTROVERT FF|160|13386|R;ITACHI FF|301|12427|R;WHITE FF|239|10089|R;GHOST FF|135|8328|R;KPKYASIRFF|203|6737|R;LEGEND FF|108|6311|R;HK-GAMER F|129|6289|R;SAAD REHMAN|46|6232|R;a’DNA|43|6017|R;ANAS FF|131|5577|R;LAST HOPE FF|139|5424|R;X9 BRA9D|165|5281|R;THE 1ST HOPE|104|5180|R;ZAIN FF|134|4874|R;HISOKA FF|111|4803|R;AHMAD FF|188|4534|R;CRADEE FF|85|4483|R;OMNIVERT FF|159|4397|R;HAMMAD FF|99|4366|R;X7 EGO|179|4209|R;INTROVERT FF|207|3648|R;AZIZ FF|69|3558|R;ZALIM.f|119|6115|R;Konkhar FF|27|3033|R;OWII BRAND|0|2972|S;DP HAsnan|101|2875|R;JERRYFF|100|2804|R;MUZI FF|48|2781|R;AFTAJ JUTT|73|2623|R;DICTATOR FF|142|9319|R;GANGSTER FF|93|1995|R;MODERATOR FI|31|1764|R;SBGHAT FF|61|1769|R;BLUE ROXY|166|1753|R;SPEEDY FF|21|1685|R;SHISUFF|39|1578|R;STRANGERFF|52|1617|R;TOXIC|114|1409|R;ECLAIR|62|1211|R;OnlyErrors|68|1120|R;RANA FF|0|1013|S;Aurora|25|945|R;ROSE FF|0|898|S;TW FLEXY|0|880|S;NARUTO|0|840|S;KASHIF FF|81|743|R;7xs Onefirex|0|600|S;NK BROKEN|27|361|R;ROYAL|0|242|S;JANO GAIM|7|130|R;TRY TALHA|0|10|S;AGENT FF|0|0|S";
-const MEM=M.split(";").map(s=>{const a=s.split("|");return{n:a[0],p:+a[1],g:+a[2],r:a[3]==="R"?"Rusher":"Survivor"}});
-const SVC=[["📈","Rank Boosting Sessions","Free for active members. 1-on-1 coaching from pros."],["📅","Weekly Guild Wars","7:00 PM – 11:00 PM PKT. Points tracking and leaderboard."],["🎧","Pro Coaching","Private room training on rush strategies, survival tactics, aim."],["🏆","Monthly Tournaments","Prizes: Gift Cards, Diamonds, in-game items."],["👥","WhatsApp Community","24/7 active group for strategies, squads, and friendships."],["🛡️","Anti-Toxicity & Security","Zero tolerance for hacking, cheating, or toxicity."]];
-const FAQ=[["What rank is required?", "BR/CS rank must be Elite, Heroic, Master, or Grandmaster. All dedicated players welcome.", "rank elite heroic master grandmaster level"], ["How to become a Rusher?", "Score 150+ glory points in a guild war trial. Elders evaluate performance.", "rusher role glory"], ["Is there a membership fee?", "No fees at all. We require dedication and name change to Pᴀᴋɪꜱᴛᴀɴ FF prefix.", "fee free paisa price cost payment"], ["What are the war timings?", "Daily 7:00 PM – 11:00 PM PKT. Minimum 3 days attendance required.", "war timing time schedule days waqt"], ["How to contact leaders?", "Via WhatsApp at 0344 7041131 (Leader) or 0305 5826220 (Acting Leader), the contact form, or the official WhatsApp Community.", "contact leader number phone whatsapp raabta"], ["How can I join the guild?", "Meet the minimum requirements, then fill the application form in the Contact section (or send your details to the Guild Assistant). Management reviews eligible applications and makes the final decision.", "join apply application shamil kaise admission recruit"], ["What is the minimum glory for a Survivor?", "Survivor: 100+ glory points. Survivor applicants should also show suitable survival gameplay and take part in guild activities.", "survivor glory points 100"], ["What is the difference between Rusher and Survivor?", "Rusher = 150+ glory points, evaluated in a guild war trial by Elders. Survivor = 100+ glory points with suitable survival gameplay. Glory is only the minimum, not a guarantee of membership.", "rusher survivor difference role"], ["Does meeting the glory requirement guarantee admission?", "No. Glory points are minimum eligibility criteria. Final admission is decided by the Guild Leader or management.", "guarantee accepted selection final decision approve"], ["What details do I need to apply?", "Free Fire game name, UID, BR rank, CS rank, glory points, preferred role (Rusher/Survivor), and a WhatsApp number for follow-up. Email is optional.", "details information apply form uid game name"], ["Is the name change compulsory?", "Yes, for accepted members. The required in-game name prefix is Pᴀᴋɪꜱᴛᴀɴ FF.", "name change prefix tag rename"], ["Who is the Guild Leader?", "AHMAD FF – Guild Leader & Founder, 7+ years of experience, guild leadership and strategy.", "leader founder ahmad owner"], ["Who is the Acting Guild Leader?", "INTROVERT FF – Acting Guild Leader, manages daily guild operations.", "acting leader introvert"], ["Who handles strategy and training?", "HAMMAD FF is Head of Strategy (esports analysis and war strategies). AMBIVERT FF is Training Elder (Rusher training and new member trials).", "strategy training elder hammad ambivert coach"], ["What is the Guild UID?", "1041087402", "guild uid id"], ["When was the guild founded?", "PAKISTAN FF was founded in 2021 by a group of passionate Free Fire players.", "founded history 2021 started"], ["What is the guild mission and values?", "Mission: represent Pakistan on the global Free Fire esports stage. Values: Discipline, Respect, Excellence, Community.", "mission values vision"], ["Where can I get official updates?", "Join the official WhatsApp Community: https://whatsapp.com/channel/0029Vb8rm3n11ulFhRUEYM3x – announcements, recruitment updates and Guild War information are shared there.", "updates whatsapp community channel announcement group link"], ["Does joining the WhatsApp Community mean I am in the guild?", "No. The community is for updates only. Guild admission is decided separately by the leader or management.", "whatsapp community admission channel member"], ["What services and benefits does the guild offer?", "Free rank boosting for active members, pro coaching (rush strategy, survival tactics, aim), weekly guild wars with points tracking, monthly tournaments, WhatsApp community, daily practice and anti-toxicity security.", "services benefits perks offer"], ["Is coaching available?", "Yes. The website lists free coaching and rank boosting sessions for active members.", "coaching coach training boost"], ["Are there tournaments and prizes?", "Monthly tournaments are listed on the website, with prizes such as gift cards, diamonds and in-game items. A particular prize is not guaranteed unless management confirms it.", "tournament prize reward diamonds gift"], ["What are the guild achievements?", "32 win streak, 15+ players with 200+ glory points, monthly tournaments, 50+ active warriors. Ranking listed: Top 100 PK for 6 seasons, with Top 5 as the guild goal.", "achievements win streak ranking top"], ["How many members does the guild have?", "50+ active warriors; the member tracker lists 53 members in total. Use the search box in the Members section to find any member by name.", "members total count roster kitne"], ["How do I find a member's profile?", "Open the Members section and type the name in the search box. You can also filter Rushers or Survivors. Unlisted players need management verification.", "find search member player profile name"], ["What are the guild rules?", "Change your name to the prefix, take part actively (minimum 3 war days), no hacking or cheating, no toxic behaviour, respect everyone and follow management instructions.", "rules regulation conduct discipline"], ["Is hacking or cheating allowed?", "No. Zero tolerance for hacking, cheating and toxic behaviour.", "hack cheat mod toxic ban"], ["Is attendance compulsory?", "Active participation is required, with a minimum of 3 days of guild war attendance.", "attendance participation active days"], ["What if my rank is lower than Elite?", "The listed ranks are Elite, Heroic, Master and Grandmaster. Tell management your current BR and CS rank and they will confirm. Dedicated players are welcome.", "low rank bronze silver gold diamond"], ["Which server does the guild play on?", "Garena Free Fire, Pakistan server.", "server region pakistan"], ["Will you ask for my password or OTP?", "Never. Do not share your Free Fire password, OTP, payment details or CNIC with anyone, including guild members.", "password otp safe security scam cnic"], ["How is my personal data used?", "Game name, UID, WhatsApp number, email and rank are used only for guild coordination. They are not shared with third parties and you can request deletion.", "privacy data personal delete"], ["Is the guild affiliated with Garena?", "No. PAKISTAN FF GUILD is an independent community, not affiliated with, endorsed by or operated by Garena.", "garena official affiliated independent"], ["How long does a reply take?", "Our team reaches out within 24 hours after you submit the application form.", "reply time wait response 24 hours"], ["What is the official email?", "pakistanffguild@gmail.com", "email mail gmail"], ["How do I install the guild app?", "Chrome (Android): tap the Install banner at the top, or open the ⋮ menu and choose Install app. iPhone Safari: Share, then Add to Home Screen.", "install app download home screen pwa"], ["Does the website work offline?", "Yes. After you open it once while online, the site and member pictures also open without internet. The application form needs internet.", "offline internet app"]];
-const TST=[["Best guild! I improved from 100+ to 210 glory points in 1 week.","GhostRider_X"],["Professional leadership, daily wars, great environment. Proud Rusher!","VenomX_YT"],["Joined as Survivor with 90 points, now Elder scoring 180+ consistently.","StealthEagle_PK"]];
-const BLOG=[["🔥","5 Pro Tips to Become a 200+ Rusher","Master rotation, improve aim, and learn advanced rush tactics.","April 22, 2026 | By Ahmad ff"],["🏆","Guild War Recap: 32 Win Streak","Full match analysis and highlights from our record-breaking streak.","Dec 20, 2025 | By onefire ff"],["🎮","Rank Push: Elite to Heroic in 48 Hours","Step-by-step guide to ranking up fast in the current season.","April 18, 2026 | By hammad ff"]];
-const LEGAL={"Privacy Policy":"We collect game name, UID, WhatsApp number, email, and rank for guild coordination. We never share your data with third parties. You have the right to request deletion.","Terms of Service":"Members must change name to Pᴀᴋɪꜱᴛᴀɴ FF prefix. Active participation required. Zero-tolerance for hacking/toxicity.","Cookie Policy":"We use essential and analytics cookies. You can disable cookies in browser settings.","Disclaimer":"PAKISTAN FF GUILD is an independent community, not affiliated with Garena or Free Fire."};
-const SOC=[["fb","#"],["x","#"],["ig","#"],["li","#"],["tt","#"],["yt","#"],["wa","https://wa.me/923447041131"]];
-const ico=n=>`<svg class="i"><use href="#i-${n}"/></svg>`;
-const $=s=>document.querySelector(s);
-const BASE=(()=>{let p=location.pathname;if(/\.[a-z0-9]+$/i.test(p))p=p.replace(/[^/]*$/,"");else if(!p.endsWith("/"))p+="/";return p})();
-const slug=n=>n.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"");
-const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const ini=n=>n.replace(/[^A-Za-z0-9 ]/g,"").trim().split(/\s+/).map(w=>w[0]).join("").slice(0,2).toUpperCase();
-addEventListener("load",()=>setTimeout(()=>$("#loader").classList.add("off"),1400));
-function toast(m,err){const t=document.createElement("div");t.className="toast"+(err?" err":"");t.textContent=m;$("#toasts").append(t);setTimeout(()=>t.remove(),3800)}
-/* scroll progress, cursor glow */
-addEventListener("scroll",()=>{const h=document.documentElement;$("#prog").style.width=(h.scrollTop/(h.scrollHeight-h.clientHeight)*100)+"%"},{passive:true});
-if(matchMedia("(pointer:fine)").matches)addEventListener("pointermove",e=>{const g=$("#glow");g.style.left=e.clientX+"px";g.style.top=e.clientY+"px"});
-/* menu */
-const mb=$("#mbtn"),mn=$("#menu");mb.onclick=()=>{mb.classList.toggle("on");mn.classList.toggle("on");document.querySelectorAll("#menu a").forEach((a,i)=>a.style.transitionDelay=mn.classList.contains("on")?(i*45+100)+"ms":"0ms")};
-mn.onclick=e=>{if(e.target.closest("a")){mb.classList.remove("on");mn.classList.remove("on")}};
-/* rotating word */
-const W=["Rusher","Survivor","Champion","Legend"];let wi=0;setInterval(()=>{const r=$("#rw");r.style.opacity=0;r.style.transform="translateY(8px)";setTimeout(()=>{wi=(wi+1)%W.length;r.textContent=W[wi];r.style.opacity=1;r.style.transform="none"},350)},2200);
-/* ember particles in hero */
-(function(){const c=$("#em"),x=c.getContext("2d");if(matchMedia("(prefers-reduced-motion:reduce)").matches)return;let w,h,P=[],on=true;
-function rs(){w=c.width=c.offsetWidth;h=c.height=c.offsetHeight}rs();addEventListener("resize",rs);
-const mk=()=>({x:Math.random()*w,y:h+10,r:Math.random()*2.4+.6,v:Math.random()*1.1+.4,d:(Math.random()-.5)*.6,a:Math.random()*.7+.3,c:Math.random()<.5?"225,6,0":"245,197,66"});
-for(let i=0;i<70;i++){const p=mk();p.y=Math.random()*h;P.push(p)}
-new IntersectionObserver(e=>on=e[0].isIntersecting).observe(c);
-(function f(){if(on){x.clearRect(0,0,w,h);P.forEach((p,i)=>{p.y-=p.v;p.x+=p.d+Math.sin(p.y/40)*.3;p.a-=.002;if(p.y<-10||p.a<=0)P[i]=mk();x.beginPath();x.fillStyle=`rgba(${p.c},${p.a})`;x.shadowColor="rgba(225,6,0,.9)";x.shadowBlur=10;x.arc(p.x,p.y,p.r,0,6.3);x.fill()})}requestAnimationFrame(f)})()})();
-/* member photos: flat files or members/ folder, any of jpg/png/jpeg */
-const LF={"ahmad-ff":"ahmad ff","introvert-ff":"introvert ff","hammad-ff":"hammad ff","ambivert-ff":"onefire ff"};
-function pimg(n){const s=slug(n),c=[];["jpg","png","jpeg","webp"].forEach(e=>{c.push(BASE+s+"."+e);c.push(BASE+"members/"+s+"."+e)});if(LF[s])["jpg","png","jpeg"].forEach(e=>c.push(BASE+encodeURI(LF[s])+"."+e));
- return `<img src="${c[0]}" data-c='${JSON.stringify(c.slice(1))}' alt="${esc(n)}" decoding="async" onerror="pe(this)">`}
-window.pe=function(i){let l=[];try{l=JSON.parse(i.dataset.c||"[]")}catch(e){}if(l.length){i.dataset.c=JSON.stringify(l.slice(1));i.src=l[0]}else i.remove()};
-/* members marquee */
-const mcard=m=>`<div class="mc"><div class="av"><i>${esc(ini(m.n))}${pimg(m.n)}</i></div><b>${esc(m.n)}</b><small>Points: ${m.p}</small><em>${m.r==="Rusher"?"🔥":"🛡️"} ${m.g} pts</em><span class="rb ${m.r==="Rusher"?"":"s"}">${m.r}</span></div>`;
-const rowA=MEM.slice(0,26).map(mcard).join(""),rowB=MEM.slice(26).map(mcard).join("");
-$("#m1 div").innerHTML=rowA+rowA;$("#m2 div").innerHTML=rowB+rowB;
-function slider(el,dir){if(matchMedia("(prefers-reduced-motion:reduce)").matches)return;
- let pos=null,paused=false,vis=true,t;const half=()=>el.scrollWidth/2;
- new IntersectionObserver(e=>vis=e[0].isIntersecting).observe(el);
- const stop=()=>{paused=true;clearTimeout(t)},go=()=>{clearTimeout(t);t=setTimeout(()=>{pos=el.scrollLeft;paused=false},2000)};
- ["touchstart","pointerdown","wheel","mouseenter"].forEach(e=>el.addEventListener(e,stop,{passive:true}));
- ["touchend","pointerup","pointercancel","mouseleave"].forEach(e=>el.addEventListener(e,go,{passive:true}));
- el.addEventListener("scroll",()=>{const h=half();if(!h)return;if(el.scrollLeft>=h)el.scrollLeft-=h;else if(el.scrollLeft<=0&&paused)el.scrollLeft+=h},{passive:true});
- el._pause=()=>{stop();go()};
- (function f(){const h=half();if(h&&!paused&&vis){if(pos===null)pos=dir<0?h:0;pos+=dir*.6;if(pos>=h)pos-=h;if(pos<0)pos+=h;el.scrollLeft=pos}requestAnimationFrame(f)})()}
-slider($("#m1"),1);slider($("#m2"),-1);
-const nudge=d=>[$("#m1"),$("#m2")].forEach(m=>{if(m._pause)m._pause();m.scrollBy({left:d,behavior:"smooth"})});$("#nx").onclick=()=>nudge(460);$("#pv").onclick=()=>nudge(-460);
-/* member search */
-const nz=s=>s.toLowerCase().replace(/[^a-z0-9]/g,"");let mfil="all";
-function msearch(){const raw=$("#mq").value.trim(),q=nz(raw),box=$("#mres"),cnt=$("#mcount");
- if(!q&&mfil==="all"){box.style.display="none";cnt.textContent="";$("#msl").style.display="";return}
- const list=MEM.filter(m=>(mfil==="all"||m.r===mfil)&&(!q||nz(m.n).includes(q)));
- $("#msl").style.display="none";box.style.display="grid";box.innerHTML=list.map(mcard).join("");
- cnt.textContent=list.length?list.length+" member"+(list.length>1?"s":"")+" found":"No member found"+(raw?" for “"+raw+"”":"")}
-$("#mq").oninput=msearch;$("#mqb").onclick=msearch;$("#mq").onkeydown=e=>{if(e.key==="Enter")msearch()};
-$("#mf").onclick=e=>{const b=e.target.closest("button");if(!b)return;mfil=b.dataset.f;[...$("#mf").children].forEach(x=>x.classList.toggle("on",x===b));msearch()};
-/* services + tracker */
-const R=MEM.filter(m=>m.r==="Rusher").length,S=MEM.length-R;
-$("#svc").innerHTML=SVC.map(s=>`<div class="gc tilt rev"><div class="ico">${s[0]}</div><h3>${s[1]}</h3><p>${s[2]}</p></div>`).join("")+`<div class="gc tilt rev nl"><div class="ico">📊</div><h3>Monthly Member Tracker</h3><p>Rusher (150+) &amp; Survivor (100+) counts</p><div class="trk"><div><b data-n="${MEM.length}">0</b><span>Total Members</span></div><div><b data-n="${R}">0</b><span>🔥 Rushers</span></div><div><b data-n="${S}">0</b><span>🛡️ Survivors</span></div></div><a class="btn b1" style="width:100%" href="https://drive.google.com/file/d/1tqriD2j1yOPFSSbxpBWdViu3wq8CCQTE/view?usp=drivesdk" target="_blank" rel="noopener">View Full Member Data ↗</a></div>`;
-$("#tm").innerHTML=LEADERS.map(l=>`<div class="gc tilt ctr rev"><div class="av l"><i>${ini(l[0])}${pimg(l[0])}</i></div><h3 class="sora">${l[0]}</h3><span class="pill">${l[1]}</span><p>${l[2]}</p><div class="soc">${l[4].map(x=>`<a href="#" aria-label="${x}">${ico(x)}</a>`).join("")}<a href="https://wa.me/${l[3]}" target="_blank" rel="noopener" aria-label="WhatsApp">${ico("wa")}</a></div></div>`).join("");
-/* WhatsApp corner */
-$("#wam").innerHTML=[["👑 Guild Leader","923447041131","Guild%20Leader%20-%20Join%20Request"],["🧑‍🚀 Acting Leader","923055826220","Acting%20Leader%20-%20Join%20Request"],["👔 Elder 1","921548515051","Elder%20-%20Join%20Request"],["🤝 Elder 2","923243086936","Elder%20-%20Join%20Request"]].map(a=>`<a href="https://wa.me/${a[1]}?text=${a[2]}" target="_blank" rel="noopener">${a[0]}</a>`).join("")+'<a href="https://whatsapp.com/channel/0029Vb8rm3n11ulFhRUEYM3x" target="_blank" rel="noopener">💬 WhatsApp Community</a>';
-$("#wab").onclick=e=>{e.stopPropagation();const m=$("#wam");m.style.display=m.style.display==="flex"?"none":"flex"};
-document.addEventListener("click",e=>{if(!$("#wa").contains(e.target))$("#wam").style.display="none"});
-/* FAQ, testimonials, blog, newsletter */
-const FAQ_SHOW=6;let faqAll=false;
-const linkify=s=>s.replace(/(https?:\/\/[^\s<]+)/g,'<a href="$1" target="_blank" rel="noopener" style="color:var(--g);text-decoration:underline">$1</a>');
-const fz=s=>s.toLowerCase().replace(/[^a-z0-9 ]/g," ");
-function renderFaq(){const w=fz($("#fq").value).split(/\s+/).filter(Boolean);
- let L=FAQ.filter(f=>{const t=fz(f[0]+" "+f[1]+" "+(f[2]||""));return w.every(x=>t.includes(x))});
- if(!w.length&&!faqAll)L=L.slice(0,FAQ_SHOW);
- $("#fl").innerHTML=(L.map(f=>`<div class="faq"><b>${f[0]}</b><p>${linkify(f[1])}</p></div>`).join("")||'<p class="sb">No results. Try another word, or ask the Guild Assistant 🔥</p>')+(!w.length?`<div style="text-align:center;margin-top:18px"><button class="btn b2" id="fmore" type="button">${faqAll?"Show fewer questions":"Show all "+FAQ.length+" questions"}</button></div>`:"")}
-$("#fq").oninput=renderFaq;$("#fb").onclick=renderFaq;renderFaq();$("#fl").onclick=e=>{if(e.target.closest("#fmore")){faqAll=!faqAll;renderFaq();return}const f=e.target.closest(".faq");if(f&&!e.target.closest("a"))f.classList.toggle("on")};
-const tCard=t=>`<div class="gc tilt rev in"><div class="stars">★★★★★</div><p style="margin:10px 0">“${esc(t[0])}”</p><h3 class="sora" style="color:var(--g)">— ${esc(t[1])}</h3></div>`;
-$("#ts").innerHTML=TST.map(tCard).join("");
-$("#addT").onclick=()=>{const s=prompt("Share your experience (max 300 chars):");if(s&&s.trim()){$("#ts").insertAdjacentHTML("beforeend",tCard([s.trim().slice(0,300),"Guild Warrior"]));bindTilt()}};
-function renderBlog(){const q=$("#bq").value.toLowerCase().trim();$("#bl").innerHTML=BLOG.filter(b=>b.join(" ").toLowerCase().includes(q)).map(b=>`<div class="gc tilt rev in"><div class="ico">${b[0]}</div><h3>${b[1]}</h3><p>${b[2]}</p><span class="pill" style="margin-top:12px">${b[3]}</span></div>`).join("")||'<p class="sb">No posts found.</p>';bindTilt()}
-$("#bq").oninput=renderBlog;$("#bb").onclick=renderBlog;
-$("#nb").onclick=()=>{const v=$("#ne").value.trim(),ok=/^\S+@\S+\.\S+$/.test(v);$("#ns").textContent=ok?"✅ Subscribed!":"⚠️ Enter a valid email.";if(ok)$("#ne").value=""};
-/* footer socials + legal */
-$("#fsoc").innerHTML=SOC.map(s=>`<a href="${s[1]}" target="_blank" rel="noopener" aria-label="${s[0]}">${ico(s[0])}</a>`).join("");
-function legal(k){$("#mbox").innerHTML=`<h3 class="sora" style="font-size:19px;margin-bottom:10px">${k}</h3><p>${LEGAL[k]}</p><button class="btn b1" style="margin-top:18px" data-x>Close</button>`;$("#modal").classList.add("on")}
-document.querySelectorAll("[data-l]").forEach(a=>a.onclick=()=>legal(a.dataset.l));
-$("#legalOpen").onclick=e=>{e.preventDefault();$("#mbox").innerHTML='<h3 class="sora" style="font-size:19px;margin-bottom:14px">⚖ Legal Information</h3><div class="gap" style="flex-direction:column">'+Object.keys(LEGAL).map(k=>`<button class="btn b2" data-k="${k}">${k}</button>`).join("")+"</div>";$("#modal").classList.add("on")};
-$("#modal").onclick=e=>{const k=e.target.closest("[data-k]");if(k)return legal(k.dataset.k);if(e.target.id==="modal"||e.target.closest("[data-x]"))$("#modal").classList.remove("on")};
-document.addEventListener("keydown",e=>{if(e.key==="Escape")$("#modal").classList.remove("on")});
-/* Application form – Web3Forms like the original; WhatsApp fallback if blocked */
-const V={game_name:v=>v.trim().length>=2||"Enter your game name",game_uid:v=>/^\d{8,12}$/.test(v.trim())||"UID must be 8–12 digits",whatsapp:v=>/^(\+92|0)3\d{2}-?\d{7}$/.test(v.replace(/\s/g,""))||"Use 03XX-XXXXXXX",email:v=>!v||/^\S+@\S+\.\S+$/.test(v)||"Invalid email",role:v=>!!v||"Select a role",rank:v=>!!v||"Select a rank",message:v=>v.trim().length>=10||"Write at least 10 characters"};
-const form=$("#form");
-function check(el){const r=V[el.name](el.value),ok=r===true;el.classList.toggle("bad",!ok);el.parentNode.querySelector("small").textContent=ok?"":r;return ok}
-[...form.elements].filter(e=>V[e.name]).forEach(e=>e.addEventListener("blur",()=>check(e)));
-form.onsubmit=async e=>{e.preventDefault();if(![...form.elements].filter(x=>V[x.name]).map(check).every(Boolean))return toast("Please fix the highlighted fields.",true);
-const st=$("#cst"),d=Object.fromEntries(new FormData(form));d.botcheck=false;st.textContent="⏳ Submitting...";
-try{const r=await fetch("https://api.web3forms.com/submit",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(d)}),j=await r.json();
-if(j.success){st.textContent="✅ Application sent! We’ll contact you within 24 hours.";toast("Application sent!");form.reset()}else{st.textContent="Submission failed. Please contact us on WhatsApp."}}
-catch{st.textContent="Network error. Use WhatsApp directly."}};
-/* ===== Guild Assistant chat (runs on the site's own data; Roman Urdu + English) =====
-   Real AI: askAI() below uses Claude when the page is opened inside claude.ai; elsewhere it falls back to the built-in guild assistant.
-   For your own domain, point askAI() at YOUR backend (API key stays server-side) and return the reply text. */
-let SCH={full:["Wednesday","Friday","Saturday"],nx:""};
+const SB_URL="https://gzknayougkgeqqhajbrq.supabase.co";
+const SB_KEY="sb_publishable_YeQS_wpCd-dwYmHEuOK_qg_SXF421v_";
+const sb=supabase.createClient(SB_URL,SB_KEY);
+const $app=document.getElementById('app');
+let me=null,mode='login',chan=null,curConv=null,seen=new Set();
 
-const BOT=(()=>{
-const norm=s=>s.toLowerCase().replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim();
-const UR=/\b(kaise|kese|kaisay|kya|hai|hain|karo|karna|karu|kare|mujhe|mujhay|batao|batain|bataye|chahiye|chahta|chahti|kab|kitne|kitni|kon|kaun|nahi|shamil|aap|apka|apki|hamari|mein|liye|waqt|raabta|shukriya|nambar)\b/;
-const VERB=/\b(search|find|who|kon|kaun|show|profile|stats|check)\b/;
-const STOP=new Set(["the","and","for","are","you","what","who","how","can","ff","guild","pakistan","member","members","player","players","find","search","show","tell","about","kon","kaun","hai","kya","koi","mujhe","batao","info","details","check","profile","stats"]);
-const wa=n=>"https://wa.me/"+n,days=()=>SCH.full.join(", ");
-const RK=MEM.slice().sort((a,b)=>b.g-a.g).map(m=>m.n);
-const NR=MEM.filter(m=>m.r==="Rusher").length,NS=MEM.length-NR;
-const PFX="Pᴀᴋɪꜱᴛᴀɴ FF";
-const X=(u,e,r,a)=>({t:u?r:e,a});
-const I=[
-["greet",["hi","hello","hey","salam","assalam","aoa"],u=>X(u,"Assalam o Alaikum! 👋 I’m the PAKISTAN FF GUILD assistant. Ask me about joining, rules, war timings, members or contacts. You can also type in Roman Urdu.","Assalam o Alaikum! 👋 Main PAKISTAN FF GUILD ka assistant hoon. Join, rules, war timing, members ya contact ke baare mein poochiye. Roman Urdu mein bhi likh sakte hain.")],
-["join",["join","apply","application","shamil","entry","admission","recruit","invite","how to join"],u=>X(u,`How to apply:\nSend (or fill in the Contact form):\n1) Free Fire game name\n2) UID\n3) BR rank and CS rank\n4) Glory points\n5) Role: Rusher (150+) or Survivor (100+)\nThen change your in-game name to the ${PFX} prefix. Management reviews eligible applications and makes the final decision. No membership fee.\nTip: type e.g. “Rusher 160 glory” and I will check your eligibility. Never share your password or OTP.`,`Apply karne ke liye bhejein (ya Contact form bharein):\n1) Free Fire game name\n2) UID\n3) BR rank aur CS rank\n4) Glory points\n5) Role: Rusher (150+) ya Survivor (100+)\nPhir in-game naam ${PFX} prefix ke saath rakhein. Management eligible applications dekhti hai aur final faisla karti hai. Koi fee nahi.\nTip: “Rusher 160 glory” likhein, main eligibility check kar dunga. Password ya OTP kabhi share na karein.`,[["Open application form","#contact"],["WhatsApp Leader",wa("923447041131")+"?text=I%20want%20to%20join%20PAKISTAN%20FF%20GUILD"],["WhatsApp Community","https://whatsapp.com/channel/0029Vb8rm3n11ulFhRUEYM3x"]])],
-["req",["requirement","rank","eligib","qualif","elite","heroic","grandmaster","condition","level"],u=>X(u,`Requirements:\n• BR/CS rank: Elite, Heroic, Master or Grandmaster\n• Rusher: 150+ glory points in a war trial\n• Survivor: 100+ points\n• Name with the ${PFX} prefix\n• Minimum 3 days of war attendance`,`Requirements:\n• BR/CS rank: Elite, Heroic, Master ya Grandmaster\n• Rusher: war trial mein 150+ glory points\n• Survivor: 100+ points\n• Naam ${PFX} prefix ke saath\n• Kam az kam 3 din war attendance`,[["Apply now","#contact"]])],
-["role",["rusher","survivor","glory","points","role"],u=>X(u,`Roles are decided by glory points: Rusher = 150+ points, Survivor = 100+ points. Elders evaluate you in a guild war trial. Right now we have ${NR} Rushers and ${NS} Survivors.`,`Role glory points se tay hota hai: Rusher = 150+ points, Survivor = 100+ points. Elders guild war trial mein aapko parakhte hain. Abhi ${NR} Rusher aur ${NS} Survivor hain.`,[["View members","#members"]])],
-["war",["war","timing","schedule","time","kab","wednesday","friday","saturday","sunday","days","waqt","match"],u=>X(u,`Guild wars run 7:00 PM – 11:00 PM PKT. The website currently lists ${days()} (changes on ${SCH.nx}). Minimum 3 days attendance is required.\nPlease confirm the exact weekly days with guild management.`,`Guild war 7:00 PM – 11:00 PM PKT hoti hai. Website par abhi ${days()} likhe hain (${SCH.nx} ko badlenge). Kam az kam 3 din attendance zaroori hai.\nHafte ke exact din management se confirm kar lein.`,[["Contact section","#contact"],["WhatsApp Community","https://whatsapp.com/channel/0029Vb8rm3n11ulFhRUEYM3x"]])],
-["rules",["rule","regulation","policy","terms","discipline","ban","hack","cheat","toxic","prefix","attendance","allowed","guideline","conduct"],u=>X(u,`Guild rules:\n• Change your name to the ${PFX} prefix\n• Active participation is required (minimum 3 war days)\n• Zero tolerance for hacking, cheating and toxicity\n• Discipline and respect for all members\n• Follow the war schedule`,`Guild rules:\n• Naam ${PFX} prefix ke saath rakhein\n• Active participation zaroori hai (kam az kam 3 war din)\n• Hacking, cheating aur toxicity bilkul bardasht nahi\n• Tamam members ke saath discipline aur izzat\n• War schedule ki pabandi karein`,[["Terms of Service","#legal:Terms of Service"],["FAQ","#faq"]])],
-["fee",["fee","free","price","charge","paisa","paid","cost","payment"],u=>X(u,`No membership fee at all. We only ask for dedication and the ${PFX} name prefix. Monthly tournaments even have prizes (gift cards, diamonds, in-game items).`,`Membership fee bilkul nahi. Sirf mehnat aur ${PFX} naam ka prefix chahiye. Monthly tournaments mein gift cards, diamonds aur in-game items ke inaam bhi hain.`)],
-["contact",["contact","number","whatsapp","call","email","phone","raabta","group","reach","nambar","uid"],u=>X(u,"Guild Leader: 0344 7041131\nActing Leader: 0305 5826220\nGuild UID: 1041087402\nEmail: pakistanffguild@gmail.com\nOfficial WhatsApp Community: https://whatsapp.com/channel/0029Vb8rm3n11ulFhRUEYM3x","Guild Leader: 0344 7041131\nActing Leader: 0305 5826220\nGuild UID: 1041087402\nEmail: pakistanffguild@gmail.com\nOfficial WhatsApp Community: https://whatsapp.com/channel/0029Vb8rm3n11ulFhRUEYM3x",[["WhatsApp Leader",wa("923447041131")],["WhatsApp Acting Leader",wa("923055826220")],["WhatsApp Community","https://whatsapp.com/channel/0029Vb8rm3n11ulFhRUEYM3x"],["Contact form","#contact"]])],
-["leaders",["leader","founder","elder","owner","leadership","management","admin","staff"],u=>X(u,"Our leadership team:\n"+LEADERS.map(l=>"• "+l[0]+" – "+l[1].replace(/^\S+\s/,"")).join("\n"),"Hamari leadership team:\n"+LEADERS.map(l=>"• "+l[0]+" – "+l[1].replace(/^\S+\s/,"")).join("\n"),LEADERS.map(l=>[l[0],wa(l[3])]).concat([["See team","#team"]]))],
-["members",["member","player","roster","kitne","count","total","top rusher","best player","leaderboard"],u=>{const t=RK.slice(0,3).map(n=>MEM.find(m=>m.n===n)).map((m,i)=>`${i+1}. ${m.n} – ${m.g.toLocaleString()} glory`).join("\n");return X(u,`We have ${MEM.length} members: ${NR} Rushers and ${NS} Survivors.\nTop by glory:\n${t}\nTip: type “find ITACHI” to look up any member.`,`Hamare ${MEM.length} members hain: ${NR} Rusher aur ${NS} Survivor.\nGlory mein top:\n${t}\nTip: kisi bhi member ko dhoondne ke liye “find ITACHI” likhein.`,[["View members","#members"],["Full member data","https://drive.google.com/file/d/1tqriD2j1yOPFSSbxpBWdViu3wq8CCQTE/view?usp=drivesdk"]])}],
-["about",["about","history","founded","mission","achievement","who are","tareekh","top 5","started"],u=>X(u,"PAKISTAN FF was founded in 2021. We have 50+ active warriors (53 members listed), a 32 win streak and 15+ players with 200+ glory points. Ranking listed: Top 100 PK for 6 seasons – our goal is Top 5. Mission: represent Pakistan on the global Free Fire esports stage. Values: Discipline, Respect, Excellence, Community.","PAKISTAN FF 2021 mein shuru hui. 50+ active warriors (53 members listed), 32 win streak aur 15+ players ke 200+ glory points hain. Ranking: 6 seasons Top 100 PK – humara goal Top 5 hai. Mission: global Free Fire esports stage par Pakistan ki numainda-gi. Values: Discipline, Respect, Excellence, Community.",[["About us","#about"]])],
-["community",["community","channel","announcement","updates","update","links"],u=>X(u,"Guild updates, recruitment news and Guild War information are shared in our official WhatsApp Community. Joining it does not mean automatic admission into the guild.","Guild updates, recruitment news aur Guild War ki maloomat official WhatsApp Community mein milti hain. Community join karna guild mein automatic admission nahi hai.",[["WhatsApp Community","https://whatsapp.com/channel/0029Vb8rm3n11ulFhRUEYM3x"]])],
-["safety",["password","otp","cnic","pin","verification","scam","hacker"],u=>X(u,"Never share your Free Fire password, OTP, payment details or CNIC with anyone. PAKISTAN FF management will never ask for them.","Free Fire password, OTP, payment details ya CNIC kisi ko na dein. PAKISTAN FF management ye kabhi nahi mangti.")],
-["svc",["service","perk","coaching","tournament","boost","benefit","feature","offer","training"],u=>X(u,"What we offer:\n"+SVC.map(x=>"• "+x[1]).join("\n"),"Hum yeh dete hain:\n"+SVC.map(x=>"• "+x[1]).join("\n"),[["View services","#services"]])],
-["nav",["blog","faq","feedback","testimonial","review","newsletter","privacy","cookie","disclaimer","legal","install"],(u,n)=>{
- const L=k=>X(u,LEGAL[k],LEGAL[k],[["Open "+k,"#legal:"+k]]);
- if(n.includes("privacy"))return L("Privacy Policy");if(n.includes("cookie"))return L("Cookie Policy");if(n.includes("disclaimer"))return L("Disclaimer");
- if(n.includes("legal"))return X(u,"Legal documents:","Legal documents:",Object.keys(LEGAL).map(k=>[k,"#legal:"+k]));
- if(n.includes("faq"))return X(u,"All frequently asked questions are in the FAQ section – you can search them too.","Aam sawalat FAQ section mein hain – wahan search bhi kar sakte hain.",[["Open FAQ","#faq"]]);
- if(/feedback|testimonial|review/.test(n))return X(u,"Read what our warriors say – and share your own story.","Warriors ki raaye parhein – aur apni kahani bhi share karein.",[["Open testimonials","#feedback"]]);
- if(n.includes("install"))return X(u,"On supported browsers an Install banner appears at the top – tap it to add the app to your home screen.","Supported browsers mein upar Install banner aata hai – us par tap kar ke app home screen par add karein.");
- return X(u,"News, tips and the newsletter are in the Blog section.","News, tips aur newsletter Blog section mein hain.",[["Open blog","#blog"]])}],
-["thanks",["thank","thanks","shukriya","shukria","jazak"],u=>X(u,"You’re welcome! 🔥 Ask me anything else about the guild.","Khushi hui! 🔥 Guild ke baare mein aur kuch poochna ho to batayein.")],
-["bye",["bye","goodbye","khuda hafiz","allah hafiz"],u=>X(u,"Goodbye! See you on the battlefield. 🔥","Allah Hafiz! Battlefield mein milte hain. 🔥")],
-["help",["help","madad","what can you","kya kar sakte"],u=>X(u,"I can help with: how to join, requirements, roles, war timings, rules, fees, contacts, leaders, members (try “find MOON”), services, FAQ and legal pages.","Main in mein madad kar sakta hoon: join kaise karein, requirements, roles, war timing, rules, fee, contact, leaders, members (“find MOON” likhein), services, FAQ aur legal pages.")]
-];
-function memberHit(n,toks,u){const verb=VERB.test(n);
- let c=MEM.filter(m=>{const mn=norm(m.n);return mn.length>=3&&(" "+n+" ").includes(" "+mn+" ")});
- const ks=toks.filter(t=>t.length>=3&&!STOP.has(t));
- if(!c.length&&verb&&ks.length)c=MEM.filter(m=>norm(m.n).split(" ").some(w=>ks.some(t=>w.startsWith(t))));
- if(c.length&&(verb||toks.length<=3)){const t=c.slice(0,4).map(m=>`${m.n} – ${m.r}, ${m.g.toLocaleString()} glory, ${m.p} points (guild rank #${RK.indexOf(m.n)+1})`).join("\n");return X(u,t,t,[["Open members","#members"]])}
- if(verb&&/\b(member|player|someone)\b/.test(n)){return ks.length?X(u,"I couldn’t find a member with that name. Check the full roster below.","Is naam ka koi member nahi mila. Poori list neeche dekhein.",[["Open members","#members"]]):X(u,"Type the member name, for example: find ITACHI","Member ka naam likhein, masalan: find ITACHI")}
- return null}
-function search(n,toks,u){const ks=toks.filter(t=>t.length>=4&&!STOP.has(t));if(!ks.length)return null;
- const sc=x=>{x=norm(x);return ks.filter(k=>x.includes(k)).length};let best=null,bs=0;
- FAQ.forEach(f=>{const v=sc(f[0]+" "+f[1])*2;if(v>bs){bs=v;best={t:f[1],a:[["Open FAQ","#faq"]]}}});
- SVC.forEach(f=>{const v=sc(f[1]+" "+f[2]);if(v>bs){bs=v;best={t:f[1]+": "+f[2],a:[["View services","#services"]]}}});
- BLOG.forEach(f=>{const v=sc(f[1]+" "+f[2]);if(v>bs){bs=v;best={t:f[1]+" – "+f[2],a:[["Open blog","#blog"]]}}});
- return best?{t:(u?"Mujhe yeh mila:\n":"Here’s what I found:\n")+best.t,a:best.a}:null}
-const fb=u=>X(u,"I couldn’t find that. Try asking about joining, rules, war timings, requirements, members or contacts – or message a leader directly.","Yeh mujhe nahi mila. Join, rules, war timing, requirements, members ya contact ke baare mein poochiye – ya seedha leader ko WhatsApp karein.",[["WhatsApp Leader",wa("923447041131")],["Contact section","#contact"]]);
-const OKMSG="🎉 CONGRATULATIONS!\n\nYour PAKISTAN FF recruitment requirements have been matched.\n\nYou are eligible for the next stage of recruitment.\n\nPlease join our official WhatsApp Community to receive guild announcements, recruitment updates, Guild War information and other important notifications.\n\n🇵🇰 OFFICIAL WHATSAPP COMMUNITY:\n\nhttps://whatsapp.com/channel/0029Vb8rm3n11ulFhRUEYM3x\n\nPlease stay updated and follow official management announcements.\n\n👑 PAKISTAN FF MANAGEMENT\n\nStatus: ELIGIBLE — MANAGEMENT REVIEW REQUIRED. Joining the community does not mean automatic admission; the final decision is made by the guild leader or management. Accepted members must change their name to the "+PFX+" prefix.";
-const NOMSG=g=>"Thank you for your interest in PAKISTAN FF GUILD.\n\nYour current application does not meet all the minimum recruitment requirements.\n\nRequired Glory:\n\nRusher: 150+\nSurvivor: 100+\n\n"+g+"\n\nPlease improve your Glory Points and meet the remaining requirements before applying again.\n\nWe welcome dedicated and hardworking players.\n\n🇵🇰 PAKISTAN FF MANAGEMENT.";
-function elig(n,u){const m=n.match(/(?:glory|gp|points?|pts)\D{0,12}?(\d{2,5})|(\d{2,5})\s*(?:glory|gp|points?|pts)/);if(!m)return null;
- const g=+(m[1]||m[2]),ru=/rusher|rush/.test(n),su=/survivor|surv/.test(n);
- if(!ru&&!su)return X(u,"Glory "+g+" noted. Which role do you want – Rusher (150+) or Survivor (100+)? Please also send your game name, UID, BR rank and CS rank.","Glory "+g+" note kar liya. Kaun sa role chahiye – Rusher (150+) ya Survivor (100+)? Apna game name, UID, BR rank aur CS rank bhi bhejein.");
- const okR=g>=150,okS=g>=100,ok=ru&&su?okS:ru?okR:okS;
- if(ok)return X(u,OKMSG,OKMSG,[["WhatsApp Community","https://whatsapp.com/channel/0029Vb8rm3n11ulFhRUEYM3x"],["Application form","#contact"]]);
- const need=ru&&!su?"Missing: Rusher needs 150+ glory – you have "+g+" ("+(150-g)+" more).":"Missing: Survivor needs 100+ glory – you have "+g+" ("+(100-g)+" more).";
- return X(u,NOMSG(need),NOMSG(need),[["View requirements","#faq"]])}
-async function reply(q){const u=UR.test(q.toLowerCase()),n=norm(q),toks=n.split(" ");
- const el=elig(n,u);if(el)return el;
- 
- const mh=memberHit(n,toks,u);if(mh)return mh;
- let best=null,bs=0;
- I.forEach(([id,kw,fn])=>{let v=0;kw.forEach(k=>{if(k.includes(" ")?n.includes(k):toks.some(t=>k.length<4?t===k:t.startsWith(k)))v+=k.length>6?2:1});if(v>bs){bs=v;best=fn}});
- return best?best(u,n):(search(n,toks,u)||fb(u))}
-const cm=$("#cm");
-function add(t,who,acts){const d=document.createElement("div");d.className="mb "+who;d.innerHTML=esc(t).replace(/(https?:\/\/[^\s<]+)/g,'<a href="$1" target="_blank" rel="noopener" style="color:var(--g);text-decoration:underline">$1</a>').replace(/\n/g,"<br>");
- if(acts&&acts.length){const w=document.createElement("div");w.className="acs";acts.forEach(a=>{const e=document.createElement("a");e.className="ac";e.textContent=a[0];
-  if(a[1].startsWith("#legal:")){e.href="#";e.dataset.lg=a[1].slice(7)}else{e.href=a[1];if(a[1].startsWith("http")){e.target="_blank";e.rel="noopener"}}w.append(e)});d.append(w)}
- cm.append(d);cm.scrollTop=cm.scrollHeight}
-/* ---- Real AI (general chat + guild knowledge) ---- */
-const aiReady=(async()=>{try{if(window.claude&&claude.use)return await claude.use("sample")}catch(e){}return null})();
-/* Paste your Cloudflare Worker URL here (see guild-ai-worker.js). Example: "https://guild-ai.yourname.workers.dev" */
-const AI_ENDPOINT="";
-let AIOFF=false;const HIST=[];
-aiReady.then(sm=>{
- if(sm||AI_ENDPOINT)$("#cchips").insertAdjacentHTML("beforeend",["Free Fire tips 🎮","TikTok growth tips","Instagram ideas"].map(t=>`<button type="button">${t}</button>`).join(""))});
-const fmt=t=>esc(t).replace(/(https?:\/\/[^\s<]+)/g,'<a href="$1" target="_blank" rel="noopener" style="color:var(--g)">$1</a>').replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/^[-*] /gm,"• ").replace(/\n/g,"<br>");
-const LINK_="https://whatsapp.com/channel/0029Vb8rm3n11ulFhRUEYM3x";
-function KB(){return `You are the official AI Assistant of PAKISTAN FF GUILD (Garena Free Fire, Pakistan server). Answer player questions, explain guild information, evaluate recruitment applications and guide eligible players. Reply in the visitor's language (English, Urdu script or Roman Urdu), politely, clearly and briefly (mobile friendly, no tables). You may also help with general questions (Free Fire tips, TikTok, tech) but never invent guild facts, requirements, UIDs, glory scores, ranks, schedules or membership status; for anything not listed say management must verify it. Never promise admission or prizes. Never ask for passwords, OTP, payment details or CNIC. Do not help with hacks or cheats. You are not a Garena representative.
+function el(t,a={},...kids){const e=document.createElement(t);
+  for(const k in a){if(k==='class')e.className=a[k];else if(k.startsWith('on'))e.addEventListener(k.slice(2),a[k]);else e[k]=a[k];}
+  kids.flat().forEach(c=>e.append(c));return e;}
+const ini=n=>(n||'?').trim().slice(0,1).toUpperCase();
+const hm=d=>new Date(d).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
 
-IDENTITY: Guild UID 1041087402; founded 2021; Leader AHMAD FF (0344 7041131); Acting Leader INTROVERT FF (0305 5826220); Head of Strategy HAMMAD FF; Training Elder AMBIVERT FF; email pakistanffguild@gmail.com; website https://pakistanffguild.github.io/com/ ; official WhatsApp Community ${LINK_}.
-REQUIREMENTS: Rusher 150+ glory (guild war trial, Elders evaluate); Survivor 100+ glory; BR/CS rank Elite, Heroic, Master or Grandmaster (do not invent other restrictions; if unsure ask for BR and CS rank); glory is a minimum, not a guarantee. Accepted members must rename to the ${PFX} prefix. Membership is free.
-WAR: 7:00 PM - 11:00 PM PKT, minimum 3 days attendance; the website currently lists ${days()}; exact weekly days must be confirmed by management.
-APPLICATION: ask for game name, UID, BR rank, CS rank, glory points, preferred role (Rusher/Survivor), WhatsApp number only if needed, email optional. Ask only for missing items. If requirements are met: congratulate, say status is ELIGIBLE - MANAGEMENT REVIEW REQUIRED, send the WhatsApp Community link ${LINK_} and explain that joining it is not automatic admission and the leader/management decides. If not met: say exactly which requirement is missing (Rusher 150+, Survivor 100+) and invite them to apply again. 
-ACHIEVEMENTS: 32 win streak; 15+ players with 200+ glory; monthly tournaments (prizes listed: gift cards, diamonds, in-game items - not guaranteed); 50+ active warriors, ${MEM.length} members listed; ranking Top 100 PK for 6 seasons with Top 5 as the goal.
-RULES: active participation, no hacking/cheating/toxicity, respect, follow management. Services: ${SVC.map(x=>x[1]).join("; ")}.
-PRIVACY: game name, UID, WhatsApp, email and rank are used only for guild coordination, not shared, deletion on request. The guild is independent and not affiliated with Garena.
-ROSTER (live): ${MEM.map(m=>m.n+" "+m.r+" "+m.g+" glory").join("; ")}.
-FAQ:
-${FAQ.map(f=>"Q: "+f[0]+" A: "+f[1]).join("\n")}`}
-async function askAI(q,onText){if(AIOFF)return null;
- if(AI_ENDPOINT){try{const r=await fetch(AI_ENDPOINT,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({system:KB(),messages:[...HIST.slice(-8),{role:"user",content:q}]})});
-  const j=await r.json();if(j&&j.reply){HIST.push({role:"user",content:q},{role:"assistant",content:j.reply});return j.reply}}catch(e){}return null}
- const sm=await aiReady;if(!sm){AIOFF=true;return null}
- try{const r=await sm([{role:"user",content:KB()},...HIST.slice(-8),{role:"user",content:q}],{cache:false,modelTier:"quick",onText:({text})=>onText(text)});
-  HIST.push({role:"user",content:q},{role:"assistant",content:r.text});return r.text}
- catch(e){if(["not_granted","sampling_disabled","not_declared","capability_disabled","capability_removed"].includes(e&&e.code))AIOFF=true;return e&&e.text&&e.text.length>20?e.text:null}}
-let busy=false;
-async function send(q){q=q.trim();if(!q||busy)return;busy=true;add(q,"u");
- const ty=document.createElement("div");ty.className="mb b ty";ty.innerHTML="<i></i><i></i><i></i>";cm.append(ty);cm.scrollTop=cm.scrollHeight;
- let bub=null;const show=t=>{if(!bub){ty.remove();bub=document.createElement("div");bub.className="mb b";cm.append(bub)}bub.innerHTML=fmt(t);cm.scrollTop=cm.scrollHeight};
- let t=null;try{t=await askAI(q,show)}catch(e){t=null}
- if(t){show(t);busy=false;return}
- let r;try{r=await reply(q)}catch(e){r=fb(false)}
- setTimeout(()=>{ty.remove();if(bub)bub.remove();add(r.t,"b",r.a);busy=false},500+Math.min(r.t.length*4,700))}
-let first=true;
-function toggle(on){const p=$("#cp");if(on===undefined)on=!p.classList.contains("on");p.classList.toggle("on",on);$("#cbt").classList.remove("n");
- if(on){$("#wam").style.display="none";if(first){first=false;add(I[0][2](false).t,"b");}}}
-$("#cchips").innerHTML=["How to join?","War timings","Rules","Requirements","Contact leaders","Find a member","Services"].map(t=>`<button type="button">${t}</button>`).join("");
-$("#cchips").onclick=e=>{const b=e.target.closest("button");if(b)send(b.textContent)};
-$("#cbt").onclick=()=>toggle();$("#cx").onclick=()=>toggle(false);
-$("#cf").onsubmit=e=>{e.preventDefault();const i=$("#ci");send(i.value);i.value=""};
-cm.addEventListener("click",e=>{const a=e.target.closest(".ac");if(!a)return;if(a.dataset.lg){e.preventDefault();legal(a.dataset.lg)}else if(a.getAttribute("href").startsWith("#")&&innerWidth<700)toggle(false)});
-document.addEventListener("keydown",e=>{if(e.key==="Escape")toggle(false)});
-})();
-/* War schedule: changes every 3 months on the 19th.  Phase A = Wed, Fri, Sat  |  Phase B = Wed, Fri, Sun.
-   Phase A runs 19 Sep 2026 -> 19 Dec 2026, then B -> 19 Mar 2027, then A again, and so on (PKT = UTC+5). */
-const SW_DAY=19,SW_START=[2026,8],WD=[["Wednesday","Friday","Saturday"],["Wednesday","Friday","Sunday"]],MN=["January","February","March","April","May","June","July","August","September","October","November","December"];
-function sched(){const p=new Date(Date.now()+5*36e5);let mi=(p.getUTCFullYear()-SW_START[0])*12+p.getUTCMonth()-SW_START[1];if(p.getUTCDate()<SW_DAY)mi--;
-const ph=Math.floor(mi/3),k=((ph%2)+2)%2,nm=SW_START[1]+(ph+1)*3,ny=SW_START[0]+Math.floor(nm/12),nmo=((nm%12)+12)%12;
-const full=WD[k],sh=full.map(d=>d.slice(0,3)),nx=SW_DAY+" "+MN[nmo]+" "+ny;
-SCH={full,nx};$("#wdays").textContent=sh.join(" · ");$("#wnext").textContent="· changes on "+nx;
-document.querySelectorAll(".wdl").forEach(e=>e.textContent=sh.slice(0,2).join(", ")+" & "+sh[2]);
-$("#wnext2").textContent="Days change on "+nx+" (then every 3 months)";
-const t="Guild wars run 7:00 PM – 11:00 PM PKT. The website currently lists "+full[0]+", "+full[1]+" & "+full[2]+" (changes on "+nx+"). Minimum 3 days attendance required. Please confirm the exact weekly days with guild management.";
-if(FAQ[3][1]!==t){FAQ[3][1]=t;renderFaq()}}
-sched();setInterval(sched,36e5);
-document.querySelectorAll(".sh a").forEach(a=>{const h=a.href,n=h.includes("wa.me")?"wa":h.includes("facebook")?"fb":h.includes("twitter")?"x":"";if(n)a.insertAdjacentHTML("afterbegin",ico(n))});
-/* ===== Install app (PWA) + offline ===== */
-let dp=null,shown=false,hideT=null,dism=false;const ib=$("#install"),FLAG="pffInstalled";
-const standalone=()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
-const isInst=()=>{try{return localStorage.getItem(FLAG)==="1"}catch(e){return false}};
-const setInst=()=>{try{localStorage.setItem(FLAG,"1")}catch(e){}};
-const clrInst=()=>{try{localStorage.removeItem(FLAG)}catch(e){}};
-const IOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
-const INAPP=/FBAN|FBAV|Instagram|Line\/|; wv\)|TikTok|Snapchat/i.test(navigator.userAgent);
-function helpText(){return IOS?"In Safari tap <b>Share ⬆</b> at the bottom, then <b>Add to Home Screen</b>.":INAPP?"This is an in-app browser. Open the <b>⋮ / ⋯</b> menu and choose <b>Open in Chrome</b>, then install from there.":"In Chrome open the <b>⋮</b> menu (top right) and tap <b>Install app</b> (or <b>Add to Home screen</b>)."}
-async function diag(){const o=[];try{const r=await fetch("manifest.json",{cache:"no-store"});if(!r.ok)o.push("manifest.json not found");else{const m=await r.json();for(const ic of (m.icons||[])){const x=await fetch(ic.src,{cache:"no-store"}).catch(()=>null);if(!x||!x.ok)o.push(ic.src+" is missing")}}}catch(e){o.push("manifest.json cannot be read")}
-try{const g=await navigator.serviceWorker.getRegistration(BASE);if(!g)o.push("service worker is not active yet - reload the page once")}catch(e){o.push("service worker not supported")}
-if(location.protocol!=="https:"&&location.hostname!=="localhost")o.push("site must be opened with https");return o}
-function showHelp(){$("#mbox").innerHTML='<h3 class="sora" style="font-size:19px;margin-bottom:10px">📲 Install App</h3><p>'+helpText()+'</p><button class="btn b1" style="margin-top:18px" data-x>OK</button>';$("#modal").classList.add("on");
-diag().then(o=>{const p=document.createElement("p");p.style.cssText="margin-top:12px;font-size:13px;color:#f5c542";p.textContent=o.length?"Install check: "+o.join("; ")+".":"Install check: all app files found. Reload once and try again.";const b=$("#mbox").querySelector("button");if(b)$("#mbox").insertBefore(p,b)})}
-function hideBanner(){clearTimeout(hideT);ib.style.display="none";shown=false}
-function banner(txt){if(shown)return;shown=true;ib.innerHTML="<span>"+txt+"</span><span style='display:flex;gap:8px;align-items:center;flex:none'><b style='background:#fff;color:#c40500;padding:6px 14px;border-radius:20px;font-size:13px'>Install</b><button id='ix' aria-label='Close'>✕</button></span>";ib.style.display="flex"}
-function doInstall(){
- if(dp){const e=dp;dp=null;e.prompt();e.userChoice.then(r=>{if(r.outcome==="accepted"){setInst();hideBanner()}else hideBanner()})}
- else if(IOS||INAPP)showHelp();
- else{const h=ev=>{clearTimeout(t);ev.preventDefault();dp=ev;doInstall()};const t=setTimeout(()=>{removeEventListener("beforeinstallprompt",h);showHelp()},1600);addEventListener("beforeinstallprompt",h,{once:true})}
+/* ---------- AUTH ---------- */
+function authView(){
+  const note=el('div',{class:'msg-note'});
+  const email=el('input',{type:'email',placeholder:'Email',autocomplete:'email'});
+  const pass=el('input',{type:'password',placeholder:'Password (min 6)',autocomplete:'current-password'});
+  const user=el('input',{placeholder:'Username (a-z, 0-9, _)',class:mode==='login'?'hide':''});
+  const name=el('input',{placeholder:'Display name',class:mode==='login'?'hide':''});
+  const go=el('button',{class:'btn'},mode==='login'?'Login':'Create account');
+  const forgot=el('button',{class:'link',onclick:async()=>{
+    if(!email.value){note.textContent='Enter your email first';return;}
+    const {error}=await sb.auth.resetPasswordForEmail(email.value);
+    note.style.color=error?'#c0392b':'#075E54';note.textContent=error?error.message:'Reset link sent to your email';}},'Forgot password?');
+  const sw=el('button',{class:'link',onclick:()=>{mode=mode==='login'?'register':'login';authView();}},
+    mode==='login'?'New here? Register':'Have an account? Login');
+  go.onclick=async()=>{
+    note.style.color='#c0392b';note.textContent='';go.disabled=true;
+    try{
+      if(mode==='login'){
+        const {error}=await sb.auth.signInWithPassword({email:email.value.trim(),password:pass.value});
+        if(error)throw error;
+      }else{
+        const u=user.value.trim().toLowerCase();
+        if(!/^[a-z0-9_]{3,30}$/.test(u))throw new Error('Username: 3-30 chars, a-z 0-9 _');
+        if(pass.value.length<6)throw new Error('Password must be 6+ characters');
+        const {data,error}=await sb.auth.signUp({email:email.value.trim(),password:pass.value,
+          options:{data:{username:u,display_name:name.value.trim()||u}}});
+        if(error)throw error;
+        if(!data.session){note.style.color='#075E54';note.textContent='Check your email and click the verification link, then login.';mode='login';}
+      }
+    }catch(e){note.textContent=e.message;}
+    go.disabled=false;};
+  $app.replaceChildren(
+    el('header',{},el('h1',{},el('span',{class:'logo'},'CHAT'),'VERSE')),
+    el('div',{class:'auth'},el('h2',{},mode==='login'?'Welcome back':'Create your account'),
+      el('div',{class:'sub'},'One Community, Endless Connections.'),
+      email,user,name,pass,note,go,sw,mode==='login'?forgot:''));
 }
-if(standalone()){setInst()}else{
- addEventListener("beforeinstallprompt",e=>{e.preventDefault();dp=e;clrInst();if(!dism)banner("📲 Install PAKISTAN FF GUILD app")});
- try{if(navigator.getInstalledRelatedApps)navigator.getInstalledRelatedApps().then(a=>{if(a&&a.length){setInst();hideBanner()}}).catch(()=>{})}catch(e){}
- setTimeout(()=>{if(IOS&&!isInst()&&!dism)banner("📲 Install PAKISTAN FF GUILD app")},1800)}
-ib.onclick=e=>{if(e.target.closest("#ix")){dism=true;hideBanner();return}doInstall()};
-addEventListener("appinstalled",()=>{setInst();hideBanner();toast("✅ App installed!")});
-addEventListener("offline",()=>toast("📴 Offline mode – saved pages still work",true));
-addEventListener("online",()=>toast("✅ Back online"));
-if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register(BASE+"sw.js",{scope:BASE}).catch(()=>{}));
-/* 3D tilt cards */
-function bindTilt(){if(!matchMedia("(pointer:fine)").matches)return;document.querySelectorAll(".tilt:not([data-t])").forEach(c=>{c.dataset.t=1;
-c.addEventListener("pointermove",e=>{const b=c.getBoundingClientRect(),px=(e.clientX-b.left)/b.width,py=(e.clientY-b.top)/b.height;c.style.setProperty("--ry",((px-.5)*10)+"deg");c.style.setProperty("--rx",((.5-py)*10)+"deg");c.style.setProperty("--mx",px*100+"%");c.style.setProperty("--my",py*100+"%")});
-c.addEventListener("pointerleave",()=>{c.style.setProperty("--rx","0deg");c.style.setProperty("--ry","0deg")})})}
-renderBlog();bindTilt();
-/* reveal + counters */
-const io=new IntersectionObserver(es=>es.forEach(en=>{if(en.isIntersecting){en.target.classList.add("in");io.unobserve(en.target)}}),{threshold:.06});
-document.querySelectorAll(".rev").forEach(e=>io.observe(e));
-const co=new IntersectionObserver(es=>es.forEach(en=>{if(!en.isIntersecting)return;const el=en.target,n=+el.dataset.n,s=el.dataset.s||"",t0=performance.now();
-(function f(t){const p=Math.min((t-t0)/1700,1);el.textContent=Math.round(n*(1-Math.pow(1-p,3)))+(p===1?s:"");if(p<1)requestAnimationFrame(f)})(t0);co.unobserve(el)}),{threshold:.5});
-document.querySelectorAll("[data-n]").forEach(e=>co.observe(e));
-</script>
-<div id="chatx" aria-label="Guild Chat"></div>
-<script>
-/* Guild Chat panel: opens chat.html inside the website (same colours, same login, same app) */
-(function(){
-const box=document.getElementById("chatx"),btn=document.getElementById("chatOpen");
-let fr=null,ready=false,isOpen=false;
-const has=()=>{try{return Object.keys(localStorage).some(k=>/^sb-.+-auth-token$/.test(k))}catch(e){return false}};
-const post=m=>{try{if(fr&&ready)fr.contentWindow.postMessage(m,location.origin)}catch(e){}};
-function mkFrame(room){if(fr)return;fr=document.createElement("iframe");fr.title="Guild Chat";fr.src="chat.html"+(room?"#"+room:"");fr.onload=()=>{ready=true;post({kind:"chat-shown",v:isOpen})};box.appendChild(fr)}
-function openChat(room,fromPop){
-  const was=isOpen;mkFrame(room);isOpen=true;box.classList.add("on");document.documentElement.style.overflow="hidden";
-  post({kind:"chat-shown",v:true});if(room)post({kind:"chat-room",room});
-  if(!was&&!fromPop)history.pushState({chat:1},"");
+
+/* ---------- HOME ---------- */
+async function homeView(){
+  if(chan){sb.removeChannel(chan);chan=null;}curConv=null;
+  const results=el('div',{class:'list hide'});
+  const convs=el('div',{class:'list'},el('div',{class:'empty'},'Loading...'));
+  const q=el('input',{placeholder:'Search people by username or name'});
+  let t;q.oninput=()=>{clearTimeout(t);t=setTimeout(()=>search(q.value.trim(),results,convs),300);};
+  $app.replaceChildren(
+    el('header',{},el('h1',{},el('span',{class:'logo'},'CHAT'),'VERSE'),
+      el('button',{onclick:async()=>{await sb.auth.signOut();}},'Logout')),
+    el('div',{class:'search'},q),results,convs);
+  loadConvs(convs);
 }
-function closeChat(){if(!isOpen)return;isOpen=false;box.classList.remove("on");document.documentElement.style.overflow="";post({kind:"chat-shown",v:false})}
-btn.onclick=()=>openChat();
-const cm=document.getElementById("chatMenu");
-if(cm)cm.addEventListener("click",e=>{e.preventDefault();const mb=document.getElementById("mbtn");if(document.getElementById("menu").classList.contains("on"))mb.click();openChat()});
-addEventListener("popstate",()=>{if(isOpen)closeChat()});
-addEventListener("message",e=>{
-  if(e.origin!==location.origin)return;const d=e.data||{};
-  if(d.kind==="chat-close"){if(isOpen){if(history.state&&history.state.chat)history.back();else closeChat()}}
-  else if(d.kind==="chat-badge"){if(d.n>0)btn.dataset.n=d.n>99?"99+":d.n;else delete btn.dataset.n}
-  else if(d.kind==="chat-notify"&&typeof toast==="function"){toast("💬 "+d.title+": "+d.body)}
+async function search(s,results,convs){
+  if(!s){results.classList.add('hide');convs.classList.remove('hide');return;}
+  convs.classList.add('hide');results.classList.remove('hide');
+  results.replaceChildren(el('div',{class:'empty'},'Searching...'));
+  const clean=s.replace(/[%,()]/g,'');
+  const {data,error}=await sb.from('profiles').select('id,username,display_name')
+    .or(`username.ilike.%${clean}%,display_name.ilike.%${clean}%`).neq('id',me.id).limit(20);
+  if(error){results.replaceChildren(el('div',{class:'empty'},'Error: '+error.message));return;}
+  if(!data.length){results.replaceChildren(el('div',{class:'empty'},'No users found'));return;}
+  results.replaceChildren(...data.map(p=>el('div',{class:'row',onclick:async()=>{
+    const {data:cid,error}=await sb.rpc('start_direct_chat',{other:p.id});
+    if(error){alert(error.message);return;}chatView(cid,p.display_name);}},
+    el('div',{class:'av'},ini(p.display_name)),
+    el('div',{},el('div',{},p.display_name),el('div',{class:'sub'},'@'+p.username)))));
+}
+async function loadConvs(box){
+  const {data,error}=await sb.from('conversation_members')
+    .select('conversation_id,conversations(id,type,last_message_at,groups(name))').eq('user_id',me.id);
+  if(error){box.replaceChildren(el('div',{class:'empty'},'Error: '+error.message));return;}
+  if(!data.length){box.replaceChildren(el('div',{class:'empty'},'No chats yet. Search a person above to start one.'));return;}
+  const ids=data.map(d=>d.conversation_id);
+  const {data:others}=await sb.from('conversation_members').select('conversation_id,profiles(display_name,username)')
+    .in('conversation_id',ids).neq('user_id',me.id);
+  const nameOf={};(others||[]).forEach(o=>{if(!nameOf[o.conversation_id])nameOf[o.conversation_id]=o.profiles?.display_name;});
+  data.sort((a,b)=>new Date(b.conversations.last_message_at)-new Date(a.conversations.last_message_at));
+  box.replaceChildren(...data.map(d=>{
+    const c=d.conversations;const nm=c.type==='group'?(c.groups?.name||'Group'):(nameOf[c.id]||'Chat');
+    return el('div',{class:'row',onclick:()=>chatView(c.id,nm)},el('div',{class:'av'},ini(nm)),
+      el('div',{},el('div',{},nm),el('div',{class:'sub'},'Last active '+new Date(c.last_message_at).toLocaleString())));}));
+}
+
+/* ---------- CHAT ---------- */
+async function chatView(cid,title){
+  curConv=cid;seen=new Set();
+  const box=el('div',{id:'msgs'},el('div',{class:'empty'},'Loading...'));
+  const inp=el('input',{placeholder:'Type a message',maxLength:4000});
+  const send=async()=>{
+    const body=inp.value.trim();if(!body)return;inp.value='';
+    const {error}=await sb.from('messages').insert({conversation_id:cid,sender_id:me.id,body});
+    if(error){alert('Send failed: '+error.message);inp.value=body;}};
+  inp.onkeydown=e=>{if(e.key==='Enter')send();};
+  $app.replaceChildren(
+    el('header',{},el('button',{onclick:homeView},'←'),el('div',{class:'av'},ini(title)),el('h1',{},title)),
+    box,el('div',{class:'compose'},inp,el('button',{onclick:send},'➤')));
+  const {data,error}=await sb.from('messages').select('*').eq('conversation_id',cid)
+    .is('deleted_at',null).order('created_at',{ascending:false}).limit(50);
+  box.replaceChildren();
+  if(error){box.append(el('div',{class:'empty'},'Error: '+error.message));return;}
+  if(!data.length)box.append(el('div',{class:'empty',id:'none'},'No messages yet. Say hi!'));
+  data.reverse().forEach(m=>addMsg(box,m));
+  box.scrollTop=box.scrollHeight;
+  if(chan)sb.removeChannel(chan);
+  chan=sb.channel('conv-'+cid).on('postgres_changes',
+    {event:'INSERT',schema:'public',table:'messages',filter:'conversation_id=eq.'+cid},
+    p=>{addMsg(box,p.new);box.scrollTop=box.scrollHeight;}).subscribe();
+  sb.from('conversation_members').update({last_read_at:new Date().toISOString()})
+    .eq('conversation_id',cid).eq('user_id',me.id);
+}
+function addMsg(box,m){
+  if(seen.has(m.id))return;seen.add(m.id);
+  const n=document.getElementById('none');if(n)n.remove();
+  box.append(el('div',{class:'b'+(m.sender_id===me.id?' me':'')},m.body||'[media]',el('small',{},hm(m.created_at))));
+}
+
+/* ---------- BOOT ---------- */
+sb.auth.onAuthStateChange((ev,session)=>{
+  if(session){const first=!me;me=session.user;if(first||ev==='SIGNED_IN')setTimeout(homeView,0);}
+  else{me=null;if(chan){sb.removeChannel(chan);chan=null;}authView();}
 });
-if("serviceWorker" in navigator)navigator.serviceWorker.addEventListener("message",e=>{const d=e.data;if(d&&typeof d==="object"&&"room" in d)openChat(d.room||"")});
-if(/^#chat(\/|$)/.test(location.hash))openChat(decodeURIComponent(location.hash.slice(6)),true);
-else if(has())(window.requestIdleCallback||setTimeout)(()=>mkFrame(),3500);
-})();
+authView();
 </script>
 </body>
 </html>
