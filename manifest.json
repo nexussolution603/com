@@ -64,5 +64,9 @@
       "url": "https://pakistanffguild.github.io/com/manifest.json"
     }
   ],
-  "prefer_related_applications": false
+  "prefer_related_applications": false,
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ]
 }

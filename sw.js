@@ -1,6 +1,6 @@
 /* PAKISTAN FF GUILD - service worker (offline support). Bump V to force an update. */
 const V = "pff-v8";
-const CORE = ["./", "index.html", "manifest.json",
+const CORE = ["./", "index.html", "chat.html", "manifest.json",
   "icon-192.png", "icon-512.png", "icon-180.png", "icon-maskable-512.png"];
 const OPTIONAL = ["ahmad ff.jpg", "introvert ff.jpg", "hammad ff.jpg", "onefire ff.jpg"]
   .concat(["moon-ff", "astrovert-ff", "itachi-ff", "white-ff", "ghost-ff", "kpkyasirff", "legend-ff", "hk-gamer-f", "saad-rehman", "a-dna", "anas-ff", "last-hope-ff", "x9-bra9d", "the-1st-hope", "zain-ff", "hisoka-ff", "ahmad-ff", "cradee-ff", "omnivert-ff", "hammad-ff", "x7-ego", "introvert-ff", "aziz-ff", "zalim-f", "konkhar-ff", "owii-brand", "dp-hasnan", "jerryff", "muzi-ff", "aftaj-jutt", "dictator-ff", "gangster-ff", "moderator-fi", "sbghat-ff", "blue-roxy", "speedy-ff", "shisuff", "strangerff", "toxic", "eclair", "onlyerrors", "rana-ff", "aurora", "rose-ff", "tw-flexy", "naruto", "kashif-ff", "7xs-onefirex", "nk-broken", "royal", "jano-gaim", "try-talha", "agent-ff"].concat(["ambivert-ff"]).map(s => s + ".jpg"))
@@ -38,15 +38,16 @@ self.addEventListener("fetch", e => {
   const u = new URL(req.url);
 
   if (req.mode === "navigate") {
+    const key = u.pathname.endsWith("chat.html") ? "chat.html" : "index.html";
     e.respondWith((async () => {
       try {
         const r = await fetch(req);
         const c = await caches.open(V);
-        if (r.ok) c.put("index.html", r.clone());
+        if (r.ok) c.put(key, r.clone());
         return r;
       } catch (_) {
         const c = await caches.open(V);
-        return (await c.match("index.html")) || (await c.match("./")) || Response.error();
+        return (await c.match(key)) || (await c.match("./")) || Response.error();
       }
     })());
     return;
@@ -58,12 +59,13 @@ self.addEventListener("fetch", e => {
   }
 });
 
-/* chat message notifications: tap opens the chat inside the website */
+/* chat message notifications: tapping one opens the chat inside the website */
 self.addEventListener("notificationclick", e => {
   e.notification.close();
   const room = (e.notification.data || {}).room;
   e.waitUntil(clients.matchAll({ type: "window", includeUncontrolled: true }).then(list => {
-    if (list.length) { list[0].focus(); list[0].postMessage({ room }); return; }
-    return clients.openWindow("./#chat" + (room ? ":" + room : ""));
+    const w = list.find(x => !x.url.includes("chat.html")) || list[0];
+    if (w) { w.focus(); w.postMessage({ room: room || "" }); return; }
+    return clients.openWindow("./#chat" + (room ? "/" + encodeURIComponent(room) : ""));
   }));
 });
