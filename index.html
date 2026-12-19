@@ -101,6 +101,7 @@ audio{max-width:100%;height:40px}
 a{color:var(--g2)}
 .legal{padding:14px 18px 40px}.legal h3{margin:18px 0 6px;color:var(--g2)}.legal p{line-height:1.55}
 .toast{cursor:pointer;font-size:15px}
+.ps{font-size:12px;font-weight:400;opacity:.85;min-height:14px}
 </style>
 </head>
 <body>
@@ -346,6 +347,7 @@ async function chatView(cid,title){
   isGroup=!!grp;
   let otherId=null;
   if(!isGroup){const {data:o}=await sb.from('conversation_members').select('user_id').eq('conversation_id',cid).neq('user_id',me.id).maybeSingle();otherId=o?o.user_id:null;}
+  const psEl=el('div',{class:'ps'});
   const box=boxEl=el('div',{id:'msgs'},el('div',{class:'empty'},'Loading...'));
   rbar=el('div',{class:'rbar hide'});
   const inp=el('input',{placeholder:'Type a message',maxLength:4000});
@@ -362,9 +364,10 @@ async function chatView(cid,title){
       await sendFile(cid,f,kindOf(f));clip.textContent='📎';}});
   const mic=el('button',{class:'ic',onclick:()=>toggleRec(cid,mic)},'🎤');
   $app.replaceChildren(
-    el('header',{},el('button',{onclick:homeView},'←'),el('div',{class:'av'},ini(title)),el('h1',{},title),
+    el('header',{},el('button',{onclick:homeView},'←'),el('div',{class:'av'},ini(title)),el('h1',{},title,psEl),
       isGroup?el('button',{onclick:()=>addMember(cid)},'＋ Add'):el('button',{onclick:()=>menu([['🚫 Block user',()=>block(otherId,title)],['🚩 Report user',()=>report({target_user:otherId})]])},'⋮')),
     box,rbar,el('div',{class:'compose'},clip,fi,inp,mic,el('button',{onclick:send},'➤')));
+  if(otherId)startPresence(psEl,otherId);
   const {data,error}=await sb.from('messages').select('*').eq('conversation_id',cid)
     .order('created_at',{ascending:false}).limit(50);
   box.replaceChildren();
@@ -623,7 +626,7 @@ async function notifView(){
 /* settings */
 async function settingsView(){
   stopChan();
-  const {data:p}=await sb.from('profiles').select('*').eq('id',me.id).single();
+  const {data:p}=await sb.from('profiles').select('id,username,display_name,avatar_url,bio,about,last_seen_privacy,role').eq('id',me.id).single();
   const dn=el('input',{value:p.display_name,maxLength:60,placeholder:'Display name'});
   const bio=el('input',{value:p.bio||'',maxLength:300,placeholder:'Bio'});
   const ab=el('input',{value:p.about||'',maxLength:140,placeholder:'About'});
@@ -641,6 +644,10 @@ async function settingsView(){
     if(theme.value==='auto')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=theme.value;}},
     ['auto','light','dark'].map(v=>el('option',{value:v},v==='auto'?'Auto (phone setting)':v[0].toUpperCase()+v.slice(1))));
   try{theme.value=localStorage.getItem('cv_theme')||'auto';}catch(e){}
+  const lsp=el('select',{onchange:async()=>{const {error}=await sb.from('profiles').update({last_seen_privacy:lsp.value}).eq('id',me.id);
+    if(error)alert(error.message);}},
+    [['everyone','Everyone'],['contacts','My contacts'],['nobody','Nobody']].map(([v,l])=>el('option',{value:v},l)));
+  lsp.value=p.last_seen_privacy||'everyone';
   const blk=el('div',{},el('div',{class:'sub'},'Loading...'));
   const stor=el('div',{class:'sub'},'Not available');
   if(navigator.storage&&navigator.storage.estimate)navigator.storage.estimate().then(e=>{stor.textContent='App is using '+((e.usage||0)/1048576).toFixed(1)+' MB of '+((e.quota||0)/1048576).toFixed(0)+' MB on this device';});
@@ -649,7 +656,8 @@ async function settingsView(){
       el('div',{class:'card'},el('div',{class:'row0'},av,mbtn('Change photo',()=>fi.click()),fi),dn,bio,ab,
         mbtn('Save profile',async()=>{const {error}=await sb.from('profiles').update({display_name:dn.value.trim()||p.username,bio:bio.value.trim()||null,about:ab.value.trim()||null}).eq('id',me.id);
           note.textContent=error?error.message:'Saved ✓';}),note),
-      p.role==='super_admin'?el('div',{class:'card'},mbtn('🛡 Admin dashboard',adminView)):'',el('div',{class:'card'},mbtn('📲 Install app',installApp)),el('div',{class:'sec'},el('span',{},'Appearance')),el('div',{class:'card'},theme),
+      p.role==='super_admin'?el('div',{class:'card'},mbtn('🛡 Admin dashboard',adminView)):'',el('div',{class:'sec'},el('span',{},'Privacy')),el('div',{class:'card'},el('div',{class:'sub'},'Who can see my last seen and online status'),lsp),
+      el('div',{class:'card'},mbtn('📲 Install app',installApp)),el('div',{class:'sec'},el('span',{},'Appearance')),el('div',{class:'card'},theme),
       el('div',{class:'sec'},el('span',{},'Notifications')),
       el('div',{class:'card'},mbtn('Turn on push notifications',()=>enablePush()),
         el('div',{class:'sub'},'Get alerts for new messages even when the app is closed. Turn this on once per device.')),
@@ -875,10 +883,28 @@ async function refreshBadge(){
     if(count)navigator.setAppBadge(count);else navigator.clearAppBadge();
   }catch(e){}
 }
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&me)refreshBadge();});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&me){refreshBadge();sb.rpc('touch_presence');}});
 if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{
   const d=e.data&&e.data.open;if(!d||!me)return;
   if(d.conversation_id)openConv(d.conversation_id);else if(d.community_id)commView(d.community_id);});
+
+/* ---------- PRESENCE ---------- */
+let pst=null;
+function fmtSeen(ts){
+  const d=new Date(ts),n=new Date(),t=d.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+  if(d.toDateString()===n.toDateString())return 'last seen today at '+t;
+  if(d.toDateString()===new Date(n-864e5).toDateString())return 'last seen yesterday at '+t;
+  return 'last seen '+d.toLocaleDateString()+' '+t;
+}
+async function startPresence(psEl,uid){
+  clearInterval(pst);
+  const run=async()=>{
+    if(!psEl.isConnected){clearInterval(pst);return;}
+    const {data}=await sb.rpc('user_presence',{p_user:uid});
+    psEl.textContent=(data&&data.visible)?(data.online?'online':fmtSeen(data.last_seen)):'';};
+  run();pst=setInterval(run,30000);
+}
+setInterval(()=>{if(me&&!document.hidden)sb.rpc('touch_presence');},60000);
 
 /* ---------- BOOT ---------- */
 sb.auth.onAuthStateChange((ev,session)=>{
