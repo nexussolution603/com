@@ -102,6 +102,7 @@ a{color:var(--g2)}
 .legal{padding:14px 18px 40px}.legal h3{margin:18px 0 6px;color:var(--g2)}.legal p{line-height:1.55}
 .toast{cursor:pointer;font-size:15px}
 .ps{font-size:12px;font-weight:400;opacity:.85;min-height:14px}
+.tabs.sm button{font-size:13px;padding:11px 2px}
 </style>
 </head>
 <body>
@@ -151,7 +152,7 @@ function authView(){
         if(error)throw error;
         if(!data.session){note.style.color='#075E54';note.textContent='Check your email and click the verification link, then login.';mode='login';}
       }
-    }catch(e){note.textContent=e.message;}
+    }catch(e){note.textContent=/Database error/i.test(e.message)?'Could not create the account. The username may already be taken, or sign-ups are closed right now.':e.message;}
     go.disabled=false;};
   $app.replaceChildren(
     el('header',{},el('h1',{},el('span',{class:'logo'},'CHAT'),'VERSE')),
@@ -683,14 +684,15 @@ async function sessionCheck(){
   sb.from('profiles').update({last_seen:new Date().toISOString()}).eq('id',me.id).then(()=>{});
   if('Notification' in window&&Notification.permission==='granted')enablePush(true);
   refreshBadge();
+  showPlatformNotice();
 }
 async function adminView(){
   stopChan();
   const box=el('div',{class:'list'},el('div',{class:'empty'},'Loading...'));
-  const tabs=el('div',{class:'tabs'},[['o','Stats'],['u','Users'],['c','Comms'],['r','Reports'],['a','Send']].map(([k,l])=>
+  const tabs=el('div',{class:'tabs sm'},[['o','Stats'],['u','Users'],['c','Comms'],['r','Reports'],['a','Send'],['p','Rules']].map(([k,l])=>
     el('button',{class:atab===k?'on':'',onclick:()=>{atab=k;adminView();}},l)));
   $app.replaceChildren(el('header',{},el('button',{onclick:settingsView},'←'),el('h1',{},'🛡 Admin')),tabs,box);
-  try{await({o:aOverview,u:aUsers,c:aComms,r:aReports,a:aAnnounce})[atab](box);}
+  try{await({o:aOverview,u:aUsers,c:aComms,r:aReports,a:aAnnounce,p:aSettings})[atab](box);}
   catch(e){box.replaceChildren(el('div',{class:'empty'},'Error: '+e.message));}
 }
 async function aOverview(box){
@@ -751,6 +753,32 @@ async function aReports(box){
         if(error)alert(error.message);else done('reviewed');},'r'):'',
       mbtn('Mark reviewed',()=>done('reviewed')),mbtn('Dismiss',()=>done('dismissed')));
   }));
+}
+async function aSettings(box){
+  const {data,error}=await sb.from('platform_settings').select('key,value');if(error)throw error;
+  const v={};data.forEach(r=>v[r.key]=r.value);
+  const set=async(k,val)=>{const {error}=await sb.rpc('admin_set_setting',{p_key:k,p_value:val});if(error)alert(error.message);else adminView();};
+  const reg=v.registrations_open!==false,com=v.community_creation!==false;
+  const ban=el('input',{value:v.banner_text||'',maxLength:200,placeholder:'Notice shown once to every user (leave empty for none)'});
+  box.replaceChildren(
+    el('div',{class:'row'},el('div',{style:'flex:1'},el('div',{},'New sign-ups'),el('div',{class:'sub'},reg?'Open: anyone can register':'Closed: nobody new can register')),
+      mbtn(reg?'Close':'Open',()=>set('registrations_open',!reg),reg?'r':'')),
+    el('div',{class:'row'},el('div',{style:'flex:1'},el('div',{},'Community creation'),el('div',{class:'sub'},com?'Allowed for everyone':'Only super admins can create')),
+      mbtn(com?'Turn off':'Turn on',()=>set('community_creation',!com),com?'r':'')),
+    el('div',{class:'card'},el('div',{},'Platform notice'),el('div',{class:'sub'},'Shown once per session as a popup to every signed-in user.'),ban,
+      mbtn('Save notice',()=>set('banner_text',ban.value.trim())),mbtn('Clear',()=>set('banner_text',''),'r')));
+}
+async function showPlatformNotice(){
+  try{
+    const {data}=await sb.from('platform_settings').select('value').eq('key','banner_text').maybeSingle();
+    const t=data&&typeof data.value==='string'?data.value.trim():'';
+    if(!t||sessionStorage.getItem('cv_pb')===t)return;
+    sessionStorage.setItem('cv_pb',t);
+    const ov=el('div',{class:'ov',onclick:e=>{if(e.target===ov)ov.remove();}},
+      el('div',{class:'sheet'},el('div',{class:'card',style:'border:0'},el('b',{},'📢 CHATVERSE'),el('p',{style:'margin-top:8px'},t)),
+        el('button',{onclick:()=>ov.remove()},'OK')));
+    document.body.append(ov);
+  }catch(e){}
 }
 function aAnnounce(box){
   const t=el('input',{placeholder:'Title',maxLength:80}),b=el('input',{placeholder:'Message',maxLength:300});
