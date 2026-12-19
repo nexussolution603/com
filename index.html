@@ -52,6 +52,11 @@ input{padding:12px;border:1px solid var(--line);border-radius:10px;background:va
 .sheet{width:100%;max-width:720px;margin:auto;background:var(--card);color:var(--tx);border-radius:16px 16px 0 0;padding:12px;padding-bottom:calc(12px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:4px}
 .sheet button{background:none;border:0;padding:12px;text-align:left;font-size:16px;color:var(--tx)}
 .emo{display:flex;justify-content:space-around}.emo button{font-size:28px;text-align:center}
+.compose .ic{background:none;font-size:22px;width:38px}
+.compose button.rec{background:#e74c3c;color:#fff}
+.mm{max-width:100%;max-height:300px;border-radius:10px;display:block;margin-bottom:3px}
+.doc{color:var(--g2);font-weight:600;word-break:break-all}
+audio{max-width:100%;height:40px}
 </style>
 </head>
 <body>
@@ -181,7 +186,7 @@ function draw(m){
   if(m.deleted_at){b.append(el('i',{class:'del'},'🚫 This message was deleted'));return b;}
   if(isGroup&&!mine)b.append(el('div',{class:'nm'},names[m.sender_id]||'User'));
   if(m.reply_to&&msgMap[m.reply_to])b.append(el('div',{class:'q'},(msgMap[m.reply_to].deleted_at?'Deleted message':(msgMap[m.reply_to].body||'[media]')).slice(0,80)));
-  b.append(m.body||'[media]');
+  b.append(...mediaEl(m));
   const rs=reacts[m.id]||[];
   if(rs.length){const g={};rs.forEach(r=>g[r.emoji]=(g[r.emoji]||[]).concat(r.user_id));
     b.append(el('div',{class:'rx'},Object.entries(g).map(([e,u])=>el('span',{class:u.includes(me.id)?'mi':''},e+(u.length>1?' '+u.length:'')))));}
@@ -235,6 +240,57 @@ async function addMember(cid){
 }
 async function markRead(cid){await sb.rpc('mark_read',{p_conversation:cid});}
 
+/* ---------- MEDIA ---------- */
+const sgn={};
+async function signed(p){
+  if(sgn[p])return sgn[p];
+  const {data}=await sb.storage.from('chat-media').createSignedUrl(p,21600);
+  if(data)sgn[p]=data.signedUrl;return sgn[p];
+}
+function mediaEl(m){
+  if(!m.media_url)return [m.body||''];
+  const t=m.media_type,out=[];let n;
+  if(t==='image')n=el('img',{class:'mm',loading:'lazy',alt:'image'});
+  else if(t==='video')n=el('video',{class:'mm',controls:true,preload:'metadata'});
+  else if(t==='voice')n=el('audio',{controls:true,preload:'none'});
+  else n=el('a',{class:'doc',target:'_blank',rel:'noopener'},'📄 '+(m.body||'Document'));
+  n.onclick=e=>{e.stopPropagation();};
+  signed(m.media_url).then(u=>{if(!u)return;if(t==='document')n.href=u;else n.src=u;
+    if(t==='image')n.onclick=e=>{e.stopPropagation();window.open(u,'_blank');};});
+  out.push(n);
+  if(m.body&&t!=='document')out.push(el('div',{},m.body));
+  return out;
+}
+const kindOf=f=>f.type.startsWith('image/')?'image':f.type.startsWith('video/')?'video':'document';
+async function sendFile(cid,file,type){
+  if(file.size>25*1024*1024){alert('Max file size is 25 MB');return;}
+  const mime=(file.type||'').split(';')[0];
+  const ext=((file.name&&file.name.includes('.'))?file.name.split('.').pop():(mime.split('/')[1]||'bin')).replace(/[^a-z0-9]/gi,'').slice(0,5).toLowerCase();
+  const path=me.id+'/'+crypto.randomUUID()+'.'+ext;
+  const {error:e1}=await sb.storage.from('chat-media').upload(path,file,{contentType:mime});
+  if(e1){alert('Upload failed: '+e1.message);return;}
+  const row={conversation_id:cid,sender_id:me.id,body:type==='document'?(file.name||'Document'):null,
+    media_url:path,media_type:type,reply_to:replyTo?replyTo.id:null};
+  replyTo=null;rbar.classList.add('hide');
+  const {error}=await sb.from('messages').insert(row);
+  if(error)alert('Send failed: '+error.message);
+}
+let rec=null,chunks=[];
+async function toggleRec(cid,btn){
+  if(rec){rec.stop();return;}
+  try{
+    const st=await navigator.mediaDevices.getUserMedia({audio:true});
+    const r=rec=new MediaRecorder(st);chunks=[];
+    r.ondataavailable=e=>chunks.push(e.data);
+    r.onstop=async()=>{
+      st.getTracks().forEach(t=>t.stop());rec=null;btn.textContent='🎤';btn.classList.remove('rec');
+      const mime=(r.mimeType||'audio/webm').split(';')[0];
+      const blob=new Blob(chunks,{type:mime});
+      if(blob.size>1000)await sendFile(cid,blob,'voice');};
+    r.start();btn.textContent='⏹';btn.classList.add('rec');
+  }catch(e){rec=null;alert('Microphone permission is needed for voice messages');}
+}
+
 async function chatView(cid,title){
   curConv=cid;msgMap={};reacts={};replyTo=null;
   const {data:grp}=await sb.from('groups').select('id').eq('conversation_id',cid).maybeSingle();
@@ -249,10 +305,15 @@ async function chatView(cid,title){
     const {error}=await sb.from('messages').insert(row);
     if(error){alert('Send failed: '+error.message);inp.value=body;}};
   inp.onkeydown=e=>{if(e.key==='Enter')send();};
+  const clip=el('button',{class:'ic',onclick:()=>fi.click()},'📎');
+  const fi=el('input',{type:'file',class:'hide',accept:'image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime,application/pdf,.doc,.docx,.xls,.xlsx,.txt',
+    onchange:async()=>{const f=fi.files[0];fi.value='';if(!f)return;clip.textContent='⏳';
+      await sendFile(cid,f,kindOf(f));clip.textContent='📎';}});
+  const mic=el('button',{class:'ic',onclick:()=>toggleRec(cid,mic)},'🎤');
   $app.replaceChildren(
     el('header',{},el('button',{onclick:homeView},'←'),el('div',{class:'av'},ini(title)),el('h1',{},title),
       isGroup?el('button',{onclick:()=>addMember(cid)},'＋ Add'):''),
-    box,rbar,el('div',{class:'compose'},inp,el('button',{onclick:send},'➤')));
+    box,rbar,el('div',{class:'compose'},clip,fi,inp,mic,el('button',{onclick:send},'➤')));
   const {data,error}=await sb.from('messages').select('*').eq('conversation_id',cid)
     .order('created_at',{ascending:false}).limit(50);
   box.replaceChildren();
