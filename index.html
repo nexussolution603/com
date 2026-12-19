@@ -37,6 +37,21 @@ input{padding:12px;border:1px solid var(--line);border-radius:10px;background:va
 .compose{display:flex;gap:8px;padding:8px;padding-bottom:calc(8px + env(safe-area-inset-bottom,0px));background:var(--card)}
 .compose button{width:46px;border:0;border-radius:50%;background:var(--g);font-size:18px}
 .hide{display:none!important}
+
+.badge{background:var(--g);color:#06361c;border-radius:12px;padding:2px 8px;font-size:13px;font-weight:700}
+.b .nm{font-size:12px;font-weight:700;color:var(--g2)}
+.b .q{border-left:3px solid var(--g);background:rgba(0,0,0,.06);padding:3px 7px;font-size:13px;margin-bottom:3px;border-radius:4px}
+.b .del{opacity:.6}
+.rx{display:flex;gap:4px;margin-top:3px;flex-wrap:wrap}
+.rx span{background:rgba(0,0,0,.08);border-radius:10px;padding:1px 6px;font-size:13px}
+.rx span.mi{outline:1px solid var(--g)}
+.tk{color:#8a9aa3}.tk.r{color:#34b7f1}
+.rbar{display:flex;justify-content:space-between;align-items:center;padding:6px 12px;background:var(--card);border-top:1px solid var(--line);font-size:14px}
+.rbar button{background:none;border:0;font-size:16px;color:var(--tx)}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;z-index:9}
+.sheet{width:100%;max-width:720px;margin:auto;background:var(--card);color:var(--tx);border-radius:16px 16px 0 0;padding:12px;padding-bottom:calc(12px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:4px}
+.sheet button{background:none;border:0;padding:12px;text-align:left;font-size:16px;color:var(--tx)}
+.emo{display:flex;justify-content:space-around}.emo button{font-size:28px;text-align:center}
 </style>
 </head>
 <body>
@@ -99,8 +114,14 @@ async function homeView(){
   const convs=el('div',{class:'list'},el('div',{class:'empty'},'Loading...'));
   const q=el('input',{placeholder:'Search people by username or name'});
   let t;q.oninput=()=>{clearTimeout(t);t=setTimeout(()=>search(q.value.trim(),results,convs),300);};
+  const newG=el('button',{onclick:async()=>{
+    const n=(prompt('Group name')||'').trim();if(n.length<2)return;
+    const {data:gid,error}=await sb.rpc('create_group',{p_name:n});
+    if(error){alert(error.message);return;}
+    const {data:g}=await sb.from('groups').select('conversation_id').eq('id',gid).single();
+    chatView(g.conversation_id,n);}},'＋ Group');
   $app.replaceChildren(
-    el('header',{},el('h1',{},el('span',{class:'logo'},'CHAT'),'VERSE'),
+    el('header',{},el('h1',{},el('span',{class:'logo'},'CHAT'),'VERSE'),newG,
       el('button',{onclick:async()=>{await sb.auth.signOut();}},'Logout')),
     el('div',{class:'search'},q),results,convs);
   loadConvs(convs);
@@ -122,51 +143,141 @@ async function search(s,results,convs){
 }
 async function loadConvs(box){
   const {data,error}=await sb.from('conversation_members')
-    .select('conversation_id,conversations(id,type,last_message_at,groups(name))').eq('user_id',me.id);
+    .select('conversation_id,last_read_at,conversations(id,type,last_message_at,groups(name))').eq('user_id',me.id);
   if(error){box.replaceChildren(el('div',{class:'empty'},'Error: '+error.message));return;}
-  if(!data.length){box.replaceChildren(el('div',{class:'empty'},'No chats yet. Search a person above to start one.'));return;}
+  if(!data.length){box.replaceChildren(el('div',{class:'empty'},'No chats yet. Search a person or create a group.'));return;}
   const ids=data.map(d=>d.conversation_id);
-  const {data:others}=await sb.from('conversation_members').select('conversation_id,profiles(display_name,username)')
-    .in('conversation_id',ids).neq('user_id',me.id);
+  const lastRead={};data.forEach(d=>lastRead[d.conversation_id]=new Date(d.last_read_at));
+  const minT=data.reduce((m,d)=>d.last_read_at<m?d.last_read_at:m,data[0].last_read_at);
+  const [{data:others},{data:un}]=await Promise.all([
+    sb.from('conversation_members').select('conversation_id,profiles(display_name)').in('conversation_id',ids).neq('user_id',me.id),
+    sb.from('messages').select('conversation_id,created_at').neq('sender_id',me.id).gt('created_at',minT).is('deleted_at',null).limit(1000)]);
   const nameOf={};(others||[]).forEach(o=>{if(!nameOf[o.conversation_id])nameOf[o.conversation_id]=o.profiles?.display_name;});
+  const cnt={};(un||[]).forEach(m=>{if(new Date(m.created_at)>lastRead[m.conversation_id])cnt[m.conversation_id]=(cnt[m.conversation_id]||0)+1;});
   data.sort((a,b)=>new Date(b.conversations.last_message_at)-new Date(a.conversations.last_message_at));
   box.replaceChildren(...data.map(d=>{
     const c=d.conversations;const nm=c.type==='group'?(c.groups?.name||'Group'):(nameOf[c.id]||'Chat');
     return el('div',{class:'row',onclick:()=>chatView(c.id,nm)},el('div',{class:'av'},ini(nm)),
-      el('div',{},el('div',{},nm),el('div',{class:'sub'},'Last active '+new Date(c.last_message_at).toLocaleString())));}));
+      el('div',{style:'flex:1'},el('div',{},(c.type==='group'?'👥 ':'')+nm),
+        el('div',{class:'sub'},new Date(c.last_message_at).toLocaleString())),
+      cnt[c.id]?el('span',{class:'badge'},cnt[c.id]):'');}));
 }
 
 /* ---------- CHAT ---------- */
+let msgMap={},reacts={},names={},replyTo=null,boxEl=null,isGroup=false,rbar=null;
+async function ensureNames(list){
+  const need=[...new Set(list.map(m=>m.sender_id))].filter(i=>!names[i]);if(!need.length)return;
+  const {data}=await sb.from('profiles').select('id,display_name').in('id',need);
+  (data||[]).forEach(p=>names[p.id]=p.display_name);
+}
+function setReply(m){
+  replyTo=m;rbar.classList.remove('hide');
+  rbar.replaceChildren(el('span',{},'↩ '+(m.body||'[media]').slice(0,60)),
+    el('button',{onclick:()=>{replyTo=null;rbar.classList.add('hide');}},'✕'));
+}
+function draw(m){
+  const mine=m.sender_id===me.id;
+  const b=el('div',{class:'b'+(mine?' me':''),id:'m-'+m.id});
+  if(m.deleted_at){b.append(el('i',{class:'del'},'🚫 This message was deleted'));return b;}
+  if(isGroup&&!mine)b.append(el('div',{class:'nm'},names[m.sender_id]||'User'));
+  if(m.reply_to&&msgMap[m.reply_to])b.append(el('div',{class:'q'},(msgMap[m.reply_to].deleted_at?'Deleted message':(msgMap[m.reply_to].body||'[media]')).slice(0,80)));
+  b.append(m.body||'[media]');
+  const rs=reacts[m.id]||[];
+  if(rs.length){const g={};rs.forEach(r=>g[r.emoji]=(g[r.emoji]||[]).concat(r.user_id));
+    b.append(el('div',{class:'rx'},Object.entries(g).map(([e,u])=>el('span',{class:u.includes(me.id)?'mi':''},e+(u.length>1?' '+u.length:'')))));}
+  const meta=el('small',{},(m.edited_at?'edited · ':'')+hm(m.created_at)+' ');
+  if(mine)meta.append(el('span',{class:'tk'+(m.read_at?' r':'')},m.read_at?'✓✓':'✓'));
+  b.append(meta);
+  b.onclick=()=>sheet(m);
+  return b;
+}
+function upsert(m,scroll){
+  msgMap[m.id]=m;const n=document.getElementById('none');if(n)n.remove();
+  const old=document.getElementById('m-'+m.id),nb=draw(m);
+  if(old)old.replaceWith(nb);else{boxEl.append(nb);if(scroll)boxEl.scrollTop=boxEl.scrollHeight;}
+}
+function sheet(m){
+  if(m.deleted_at)return;
+  const mine=m.sender_id===me.id,close=()=>ov.remove();
+  const ov=el('div',{class:'ov',onclick:e=>{if(e.target===ov)close();}},
+    el('div',{class:'sheet'},
+      el('div',{class:'emo'},['👍','❤️','😂','😮','🙏'].map(e=>el('button',{onclick:()=>{close();react(m,e);}},e))),
+      el('button',{onclick:()=>{close();setReply(m);}},'↩ Reply'),
+      mine&&m.body?el('button',{onclick:()=>{close();edit(m);}},'✏️ Edit'):'',
+      mine?el('button',{onclick:()=>{close();del(m);}},'🗑 Delete'):''));
+  document.body.append(ov);
+}
+async function react(m,e){
+  const list=reacts[m.id]||(reacts[m.id]=[]);
+  const i=list.findIndex(r=>r.user_id===me.id&&r.emoji===e);
+  if(i>=0){list.splice(i,1);upsert(m);
+    await sb.from('message_reactions').delete().match({message_id:m.id,user_id:me.id,emoji:e});}
+  else{list.push({user_id:me.id,emoji:e});upsert(m);
+    const {error}=await sb.from('message_reactions').insert({message_id:m.id,user_id:me.id,emoji:e});
+    if(error)alert(error.message);}
+}
+async function edit(m){
+  const nb=prompt('Edit message',m.body);if(!nb||!nb.trim()||nb.trim()===m.body)return;
+  const {data,error}=await sb.from('messages').update({body:nb.trim(),edited_at:new Date().toISOString()}).eq('id',m.id).select().single();
+  if(error)alert(error.message);else upsert(data);
+}
+async function del(m){
+  if(!confirm('Delete this message?'))return;
+  const {data,error}=await sb.from('messages').update({deleted_at:new Date().toISOString(),body:''}).eq('id',m.id).select().single();
+  if(error)alert(error.message);else upsert(data);
+}
+async function addMember(cid){
+  const u=(prompt('Username to add')||'').trim().toLowerCase();if(!u)return;
+  const {data:p}=await sb.from('profiles').select('id,display_name').eq('username',u).maybeSingle();
+  if(!p){alert('User not found');return;}
+  const {error}=await sb.rpc('add_group_member',{p_conversation:cid,p_user:p.id});
+  alert(error?error.message:p.display_name+' added to the group');
+}
+async function markRead(cid){await sb.rpc('mark_read',{p_conversation:cid});}
+
 async function chatView(cid,title){
-  curConv=cid;seen=new Set();
-  const box=el('div',{id:'msgs'},el('div',{class:'empty'},'Loading...'));
+  curConv=cid;msgMap={};reacts={};replyTo=null;
+  const {data:grp}=await sb.from('groups').select('id').eq('conversation_id',cid).maybeSingle();
+  isGroup=!!grp;
+  const box=boxEl=el('div',{id:'msgs'},el('div',{class:'empty'},'Loading...'));
+  rbar=el('div',{class:'rbar hide'});
   const inp=el('input',{placeholder:'Type a message',maxLength:4000});
   const send=async()=>{
     const body=inp.value.trim();if(!body)return;inp.value='';
-    const {error}=await sb.from('messages').insert({conversation_id:cid,sender_id:me.id,body});
+    const row={conversation_id:cid,sender_id:me.id,body,reply_to:replyTo?replyTo.id:null};
+    replyTo=null;rbar.classList.add('hide');
+    const {error}=await sb.from('messages').insert(row);
     if(error){alert('Send failed: '+error.message);inp.value=body;}};
   inp.onkeydown=e=>{if(e.key==='Enter')send();};
   $app.replaceChildren(
-    el('header',{},el('button',{onclick:homeView},'←'),el('div',{class:'av'},ini(title)),el('h1',{},title)),
-    box,el('div',{class:'compose'},inp,el('button',{onclick:send},'➤')));
+    el('header',{},el('button',{onclick:homeView},'←'),el('div',{class:'av'},ini(title)),el('h1',{},title),
+      isGroup?el('button',{onclick:()=>addMember(cid)},'＋ Add'):''),
+    box,rbar,el('div',{class:'compose'},inp,el('button',{onclick:send},'➤')));
   const {data,error}=await sb.from('messages').select('*').eq('conversation_id',cid)
-    .is('deleted_at',null).order('created_at',{ascending:false}).limit(50);
+    .order('created_at',{ascending:false}).limit(50);
   box.replaceChildren();
   if(error){box.append(el('div',{class:'empty'},'Error: '+error.message));return;}
-  if(!data.length)box.append(el('div',{class:'empty',id:'none'},'No messages yet. Say hi!'));
-  data.reverse().forEach(m=>addMsg(box,m));
+  data.reverse();await ensureNames(data);data.forEach(m=>msgMap[m.id]=m);
+  if(data.length){
+    const {data:rx}=await sb.from('message_reactions').select('*').in('message_id',data.map(m=>m.id));
+    (rx||[]).forEach(r=>(reacts[r.message_id]||(reacts[r.message_id]=[])).push(r));
+  }else box.append(el('div',{class:'empty',id:'none'},'No messages yet. Say hi!'));
+  data.forEach(m=>box.append(draw(m)));
   box.scrollTop=box.scrollHeight;
+  await markRead(cid);
   if(chan)sb.removeChannel(chan);
-  chan=sb.channel('conv-'+cid).on('postgres_changes',
-    {event:'INSERT',schema:'public',table:'messages',filter:'conversation_id=eq.'+cid},
-    p=>{addMsg(box,p.new);box.scrollTop=box.scrollHeight;}).subscribe();
-  sb.from('conversation_members').update({last_read_at:new Date().toISOString()})
-    .eq('conversation_id',cid).eq('user_id',me.id);
-}
-function addMsg(box,m){
-  if(seen.has(m.id))return;seen.add(m.id);
-  const n=document.getElementById('none');if(n)n.remove();
-  box.append(el('div',{class:'b'+(m.sender_id===me.id?' me':'')},m.body||'[media]',el('small',{},hm(m.created_at))));
+  const f='conversation_id=eq.'+cid;
+  chan=sb.channel('conv-'+cid)
+    .on('postgres_changes',{event:'INSERT',schema:'public',table:'messages',filter:f},async p=>{
+      await ensureNames([p.new]);upsert(p.new,true);if(p.new.sender_id!==me.id)markRead(cid);})
+    .on('postgres_changes',{event:'UPDATE',schema:'public',table:'messages',filter:f},p=>upsert(p.new))
+    .on('postgres_changes',{event:'INSERT',schema:'public',table:'message_reactions'},p=>{
+      const r=p.new,m=msgMap[r.message_id];if(!m)return;const l=reacts[m.id]||(reacts[m.id]=[]);
+      if(!l.some(x=>x.user_id===r.user_id&&x.emoji===r.emoji)){l.push(r);upsert(m);}})
+    .on('postgres_changes',{event:'DELETE',schema:'public',table:'message_reactions'},p=>{
+      const r=p.old,m=msgMap[r.message_id];if(!m)return;
+      reacts[m.id]=(reacts[m.id]||[]).filter(x=>!(x.user_id===r.user_id&&x.emoji===r.emoji));upsert(m);})
+    .subscribe();
 }
 
 /* ---------- BOOT ---------- */
