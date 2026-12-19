@@ -636,10 +636,8 @@ async function settingsView(){
           note.textContent=error?error.message:'Saved ✓';}),note),
       p.role==='super_admin'?el('div',{class:'card'},mbtn('🛡 Admin dashboard',adminView)):'',el('div',{class:'sec'},el('span',{},'Appearance')),el('div',{class:'card'},theme),
       el('div',{class:'sec'},el('span',{},'Notifications')),
-      el('div',{class:'card'},mbtn('Enable alerts on this device',async()=>{
-        if(!('Notification' in window)){alert('Not supported on this browser');return;}
-        alert('Permission: '+await Notification.requestPermission());}),
-        el('div',{class:'sub'},'Alerts show while the app is open in the background. Full push needs the installed app (coming later).')),
+      el('div',{class:'card'},mbtn('Turn on push notifications',()=>enablePush()),
+        el('div',{class:'sub'},'Get alerts for new messages even when the app is closed. Turn this on once per device.')),
       el('div',{class:'sec'},el('span',{},'Blocked users')),el('div',{class:'card'},blk),
       el('div',{class:'sec'},el('span',{},'Storage')),el('div',{class:'card'},stor),
       el('div',{class:'card'},mbtn('Terms & Conditions',()=>legalView('terms')),mbtn('Privacy Policy',()=>legalView('privacy'))),
@@ -647,7 +645,7 @@ async function settingsView(){
       el('div',{class:'card'},el('div',{class:'sub'},p.username?'@'+p.username+' · '+me.email:me.email),
         mbtn('Change password',async()=>{const np=prompt('New password (min 6 characters)');if(!np)return;
           const {error}=await sb.auth.updateUser({password:np});alert(error?error.message:'Password changed');}),
-        mbtn('Logout',async()=>{await sb.auth.signOut();},'r'))));
+        mbtn('Logout',async()=>{await unsubPush();await sb.auth.signOut();},'r'))));
   const {data:bl}=await sb.from('contacts').select('contact_id,profiles!contacts_contact_id_fkey(display_name)').eq('user_id',me.id).eq('is_blocked',true);
   blk.replaceChildren(...((bl&&bl.length)?bl.map(b=>el('div',{class:'row0'},el('span',{style:'flex:1'},b.profiles?.display_name||'User'),
     mbtn('Unblock',async()=>{await sb.from('contacts').update({is_blocked:false}).match({user_id:me.id,contact_id:b.contact_id});settingsView();}))):[el('div',{class:'sub'},'No blocked users')]));
@@ -660,6 +658,7 @@ async function sessionCheck(){
   const {data}=await sb.from('profiles').select('is_suspended').eq('id',me.id).single();
   if(data&&data.is_suspended){alert('Your account has been suspended.');await sb.auth.signOut();return;}
   sb.from('profiles').update({last_seen:new Date().toISOString()}).eq('id',me.id).then(()=>{});
+  if('Notification' in window&&Notification.permission==='granted')enablePush(true);
 }
 async function adminView(){
   stopChan();
@@ -809,6 +808,30 @@ function landingView(){
 const route=()=>{const h=location.hash;
   if(h==='#privacy'||h==='#terms')legalView(h.slice(1));else if(h.startsWith('#join='))authView();else landingView();};
 addEventListener('hashchange',()=>{const h=location.hash;if(h==='#privacy'||h==='#terms')legalView(h.slice(1));});
+
+/* ---------- PUSH ---------- */
+const VAPID_PUBLIC='BLrk-kIS-jzbmQbxdy2RLSQB2i1WlHaUdjqqMYO9vGkBUe8eb8EQWpA1piL5sqL1h-F2o0UMqXeF5ESVRtwndxg';
+const b64u=x=>{const p='='.repeat((4-x.length%4)%4);return Uint8Array.from(atob((x+p).replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));};
+async function enablePush(silent){
+  const say=m=>{if(!silent)alert(m);};
+  if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)){
+    say('Push is not supported here. On iPhone, first install the app (Share > Add to Home Screen, iOS 16.4 or newer).');return false;}
+  try{
+    const perm=Notification.permission==='granted'?'granted':await Notification.requestPermission();
+    if(perm!=='granted'){say('Permission was not granted');return false;}
+    const reg=await navigator.serviceWorker.ready;
+    let sub=await reg.pushManager.getSubscription();
+    if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(VAPID_PUBLIC)});
+    const j=sub.toJSON();
+    const {error}=await sb.rpc('save_push_subscription',{p_endpoint:j.endpoint,p_p256dh:j.keys.p256dh,p_auth:j.keys.auth});
+    if(error){say(error.message);return false;}
+    say('Push notifications are ON for this device');return true;
+  }catch(e){say('Could not enable push: '+e.message);return false;}
+}
+async function unsubPush(){
+  try{const reg=await navigator.serviceWorker.ready;const sub=await reg.pushManager.getSubscription();
+    if(sub)await sb.rpc('remove_push_subscription',{p_endpoint:sub.endpoint});}catch(e){}
+}
 
 /* ---------- BOOT ---------- */
 sb.auth.onAuthStateChange((ev,session)=>{
