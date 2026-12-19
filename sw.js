@@ -1,5 +1,5 @@
 // CHATVERSE service worker: offline app shell. Never caches Supabase data or auth.
-const V = 'cv-v2';
+const V = 'cv-v3';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 const CDN = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js';
 
@@ -34,18 +34,24 @@ self.addEventListener('fetch', e => {
     e.respondWith(caches.match(r).then(h => h || fetch(r)));
   }
 });
-self.addEventListener('notificationclick', e => {
-  e.notification.close();
-  e.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true })
-    .then(l => l.length ? l[0].focus() : clients.openWindow('./')));
-});
 self.addEventListener('push', e => {
   let d = {};
   try { d = e.data.json(); } catch (_) {}
-  e.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
+  e.waitUntil((async () => {
+    try { if (typeof d.badge === 'number' && self.navigator && navigator.setAppBadge) await navigator.setAppBadge(d.badge); } catch (_) {}
+    const list = await clients.matchAll({ type: 'window', includeUncontrolled: true });
     if (list.some(c => c.visibilityState === 'visible' && c.focused)) return;
-    return self.registration.showNotification(d.title || 'CHATVERSE', {
-      body: d.body || '', icon: 'icon-192.png', badge: 'icon-192.png', tag: d.tag, data: d.data || {}
+    await self.registration.showNotification(d.title || 'CHATVERSE', {
+      body: d.body || '', icon: 'icon-192.png', badge: 'icon-192.png', tag: d.tag, renotify: !!d.tag,
+      vibrate: [200, 100, 200], silent: false, timestamp: Date.now(), data: d.data || {}
     });
+  })());
+});
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const d = e.notification.data || {};
+  e.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then(l => {
+    if (l.length) { l[0].postMessage({ open: d }); return l[0].focus(); }
+    return clients.openWindow('./' + (d.conversation_id ? '#open=' + d.conversation_id : ''));
   }));
 });

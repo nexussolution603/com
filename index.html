@@ -100,6 +100,7 @@ audio{max-width:100%;height:40px}
 .foot{text-align:center;padding:20px;font-size:14px}
 a{color:var(--g2)}
 .legal{padding:14px 18px 40px}.legal h3{margin:18px 0 6px;color:var(--g2)}.legal p{line-height:1.55}
+.toast{cursor:pointer;font-size:15px}
 </style>
 </head>
 <body>
@@ -286,7 +287,7 @@ async function addMember(cid){
   const {error}=await sb.rpc('add_group_member',{p_conversation:cid,p_user:p.id});
   alert(error?error.message:p.display_name+' added to the group');
 }
-async function markRead(cid){await sb.rpc('mark_read',{p_conversation:cid});}
+async function markRead(cid){await sb.rpc('mark_read',{p_conversation:cid});refreshBadge();}
 
 /* ---------- MEDIA ---------- */
 const sgn={};
@@ -380,7 +381,7 @@ async function chatView(cid,title){
   const f='conversation_id=eq.'+cid;
   chan=sb.channel('conv-'+cid)
     .on('postgres_changes',{event:'INSERT',schema:'public',table:'messages',filter:f},async p=>{
-      await ensureNames([p.new]);upsert(p.new,true);if(p.new.sender_id!==me.id)markRead(cid);})
+      await ensureNames([p.new]);upsert(p.new,true);if(p.new.sender_id!==me.id){playTone();markRead(cid);}})
     .on('postgres_changes',{event:'UPDATE',schema:'public',table:'messages',filter:f},p=>upsert(p.new))
     .on('postgres_changes',{event:'INSERT',schema:'public',table:'message_reactions'},p=>{
       const r=p.new,m=msgMap[r.message_id];if(!m)return;const l=reacts[m.id]||(reacts[m.id]=[]);
@@ -393,7 +394,8 @@ async function chatView(cid,title){
 
 /* ---------- COMMUNITIES ---------- */
 const linkOf=code=>location.origin+location.pathname+'#join='+code;
-function checkJoinLink(){const m=location.hash.match(/^#join=(\w+)/);if(m){history.replaceState(null,'',location.pathname);joinByCode(m[1]);}}
+function checkJoinLink(){const o=location.hash.match(/^#open=([\w-]+)/);if(o){history.replaceState(null,'',location.pathname);openConv(o[1]);return;}
+  const m=location.hash.match(/^#join=(\w+)/);if(m){history.replaceState(null,'',location.pathname);joinByCode(m[1]);}}
 async function joinByCode(code){
   code=(code||'').trim();if(code.includes('join='))code=code.split('join=')[1];if(!code)return;
   const {data,error}=await sb.rpc('join_community_by_code',{code});
@@ -494,7 +496,17 @@ function menu(items){
     el('div',{class:'sheet'},items.map(([t,f])=>el('button',{onclick:()=>{ov.remove();f();}},t))));
   document.body.append(ov);
 }
-function toast(t){const x=el('div',{class:'toast'},t);document.body.append(x);setTimeout(()=>x.remove(),4000);}
+function toast(t,f){
+  document.querySelectorAll('.toast').forEach(x=>x.remove());
+  const x=el('div',{class:'toast',onclick:()=>{x.remove();if(f)f();}},t);
+  document.body.append(x);setTimeout(()=>x.remove(),5000);
+}
+async function openConv(cid){
+  const {data:g}=await sb.from('groups').select('name').eq('conversation_id',cid).maybeSingle();
+  if(g){chatView(cid,g.name);return;}
+  const {data:o}=await sb.from('conversation_members').select('profiles(display_name)').eq('conversation_id',cid).neq('user_id',me.id).maybeSingle();
+  chatView(cid,(o&&o.profiles&&o.profiles.display_name)||'Chat');
+}
 async function updateNotifBadge(){
   const {count}=await sb.from('notifications').select('id',{count:'exact',head:true})
     .eq('user_id',me.id).eq('is_read',false).neq('type','message');
@@ -504,9 +516,12 @@ function listenNotifs(){
   if(nchan)return;
   nchan=sb.channel('notifs-'+me.id).on('postgres_changes',
     {event:'INSERT',schema:'public',table:'notifications',filter:'user_id=eq.'+me.id},p=>{
-      const n=p.new;
+      const n=p.new;setTimeout(refreshBadge,1500);
       if(n.type==='message'&&curConv&&n.data?.conversation_id===curConv)return;
-      toast('🔔 '+n.title+(n.body?': '+n.body:''));
+      playTone();toast((n.type==='message'?'💬 ':'🔔 ')+n.title+(n.body?': '+n.body:''),()=>{
+        if(n.data&&n.data.conversation_id)openConv(n.data.conversation_id);
+        else if(n.data&&n.data.community_id)commView(n.data.community_id);else notifView();});
+      try{if(navigator.vibrate)navigator.vibrate(150);}catch(e){}
       try{if('Notification' in window&&Notification.permission==='granted'&&document.hidden&&navigator.serviceWorker)navigator.serviceWorker.ready.then(r=>r.showNotification(n.title,{body:n.body||'',icon:'icon-192.png',badge:'icon-192.png'}));}catch(e){}
       updateNotifBadge();}).subscribe();
 }
@@ -634,7 +649,7 @@ async function settingsView(){
       el('div',{class:'card'},el('div',{class:'row0'},av,mbtn('Change photo',()=>fi.click()),fi),dn,bio,ab,
         mbtn('Save profile',async()=>{const {error}=await sb.from('profiles').update({display_name:dn.value.trim()||p.username,bio:bio.value.trim()||null,about:ab.value.trim()||null}).eq('id',me.id);
           note.textContent=error?error.message:'Saved ✓';}),note),
-      p.role==='super_admin'?el('div',{class:'card'},mbtn('🛡 Admin dashboard',adminView)):'',el('div',{class:'sec'},el('span',{},'Appearance')),el('div',{class:'card'},theme),
+      p.role==='super_admin'?el('div',{class:'card'},mbtn('🛡 Admin dashboard',adminView)):'',el('div',{class:'card'},mbtn('📲 Install app',installApp)),el('div',{class:'sec'},el('span',{},'Appearance')),el('div',{class:'card'},theme),
       el('div',{class:'sec'},el('span',{},'Notifications')),
       el('div',{class:'card'},mbtn('Turn on push notifications',()=>enablePush()),
         el('div',{class:'sub'},'Get alerts for new messages even when the app is closed. Turn this on once per device.')),
@@ -659,6 +674,7 @@ async function sessionCheck(){
   if(data&&data.is_suspended){alert('Your account has been suspended.');await sb.auth.signOut();return;}
   sb.from('profiles').update({last_seen:new Date().toISOString()}).eq('id',me.id).then(()=>{});
   if('Notification' in window&&Notification.permission==='granted')enablePush(true);
+  refreshBadge();
 }
 async function adminView(){
   stopChan();
@@ -741,20 +757,27 @@ function aAnnounce(box){
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 let deferredPrompt=null;
 const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone;
-const instDismissed=()=>{try{return localStorage.getItem('cv_inst')==='1';}catch(e){return false;}};
+const instDismissed=()=>{try{return sessionStorage.getItem('cv_inst')==='1';}catch(e){return false;}};
 function showInstall(msg,onInstall){
   if(document.getElementById('inst'))return;
   const b=el('div',{id:'inst',class:'inst'},el('span',{},msg),onInstall?el('button',{class:'mb',onclick:onInstall},'Install'):'',
-    el('button',{class:'x',onclick:()=>{b.remove();try{localStorage.setItem('cv_inst','1');}catch(e){}}},'✕'));
+    el('button',{class:'x',onclick:()=>{b.remove();try{sessionStorage.setItem('cv_inst','1');}catch(e){}}},'✕'));
   document.body.append(b);
+  setTimeout(()=>{if(b.isConnected)b.remove();},5000);
+}
+async function installApp(){
+  if(standalone()){alert('CHATVERSE is already installed on this device');return;}
+  if(deferredPrompt){deferredPrompt.prompt();await deferredPrompt.userChoice;deferredPrompt=null;return;}
+  alert(/iphone|ipad/i.test(navigator.userAgent)?'Tap the Share button, then “Add to Home Screen”.':
+    'Open the browser menu (⋮) and tap “Install app” or “Add to Home screen”.');
 }
 addEventListener('beforeinstallprompt',e=>{
   e.preventDefault();deferredPrompt=e;
-  if(!standalone()&&!instDismissed())showInstall('Install CHATVERSE on your phone',async()=>{
+  if(!standalone())showInstall('Install CHATVERSE on your phone',async()=>{
     deferredPrompt.prompt();await deferredPrompt.userChoice;deferredPrompt=null;
     const i=document.getElementById('inst');if(i)i.remove();});});
 addEventListener('appinstalled',()=>{const i=document.getElementById('inst');if(i)i.remove();});
-if(/iphone|ipad/i.test(navigator.userAgent)&&!standalone()&&!instDismissed())
+if(/iphone|ipad/i.test(navigator.userAgent)&&!standalone())
   setTimeout(()=>showInstall('To install: tap Share, then “Add to Home Screen”'),2500);
 addEventListener('offline',()=>toast('You are offline. Messages cannot be sent.'));
 addEventListener('online',()=>toast('Back online'));
@@ -832,6 +855,30 @@ async function unsubPush(){
   try{const reg=await navigator.serviceWorker.ready;const sub=await reg.pushManager.getSubscription();
     if(sub)await sb.rpc('remove_push_subscription',{p_endpoint:sub.endpoint});}catch(e){}
 }
+
+/* ---------- SOUND / BADGE ---------- */
+let actx=null;
+function playTone(){
+  try{
+    actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume();
+    const t=actx.currentTime;
+    [[880,0],[1175,.13]].forEach(([f,d])=>{const o=actx.createOscillator(),g=actx.createGain();
+      o.type='sine';o.frequency.value=f;o.connect(g);g.connect(actx.destination);
+      g.gain.setValueAtTime(.0001,t+d);g.gain.exponentialRampToValueAtTime(.25,t+d+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d+.2);
+      o.start(t+d);o.stop(t+d+.22);});
+  }catch(e){}
+}
+async function refreshBadge(){
+  if(!me||!navigator.setAppBadge)return;
+  try{
+    const {count}=await sb.from('notifications').select('id',{count:'exact',head:true}).eq('user_id',me.id).eq('is_read',false);
+    if(count)navigator.setAppBadge(count);else navigator.clearAppBadge();
+  }catch(e){}
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&me)refreshBadge();});
+if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{
+  const d=e.data&&e.data.open;if(!d||!me)return;
+  if(d.conversation_id)openConv(d.conversation_id);else if(d.community_id)commView(d.community_id);});
 
 /* ---------- BOOT ---------- */
 sb.auth.onAuthStateChange((ev,session)=>{
