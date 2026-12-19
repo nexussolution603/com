@@ -57,6 +57,13 @@ input{padding:12px;border:1px solid var(--line);border-radius:10px;background:va
 .mm{max-width:100%;max-height:300px;border-radius:10px;display:block;margin-bottom:3px}
 .doc{color:var(--g2);font-weight:600;word-break:break-all}
 audio{max-width:100%;height:40px}
+.tabs{display:flex;background:var(--card);border-bottom:1px solid var(--line)}
+.tabs button{flex:1;padding:11px;background:none;border:0;border-bottom:3px solid transparent;color:var(--tx);font-weight:600}
+.tabs .on{border-color:var(--g)}
+.sec{padding:14px 14px 6px;font-size:13px;font-weight:700;text-transform:uppercase;opacity:.75;display:flex;justify-content:space-between;align-items:center}
+.card{padding:14px;background:var(--card);border-bottom:1px solid var(--line)}
+.mb{background:var(--g);border:0;border-radius:8px;padding:6px 11px;font-weight:700;color:#06361c;margin-left:6px}
+.mb.r{background:#e74c3c;color:#fff}
 </style>
 </head>
 <body>
@@ -128,7 +135,7 @@ async function homeView(){
   $app.replaceChildren(
     el('header',{},el('h1',{},el('span',{class:'logo'},'CHAT'),'VERSE'),newG,
       el('button',{onclick:async()=>{await sb.auth.signOut();}},'Logout')),
-    el('div',{class:'search'},q),results,convs);
+    tabBar('h'),el('div',{class:'search'},q),results,convs);
   loadConvs(convs);
 }
 async function search(s,results,convs){
@@ -341,9 +348,105 @@ async function chatView(cid,title){
     .subscribe();
 }
 
+/* ---------- COMMUNITIES ---------- */
+function tabBar(a){return el('div',{class:'tabs'},
+  el('button',{class:a==='h'?'on':'',onclick:homeView},'💬 Chats'),
+  el('button',{class:a==='c'?'on':'',onclick:commsView},'👥 Communities'));}
+const linkOf=code=>location.origin+location.pathname+'#join='+code;
+function checkJoinLink(){const m=location.hash.match(/^#join=(\w+)/);if(m){history.replaceState(null,'',location.pathname);joinByCode(m[1]);}}
+async function joinByCode(code){
+  code=(code||'').trim();if(code.includes('join='))code=code.split('join=')[1];if(!code)return;
+  const {data,error}=await sb.rpc('join_community_by_code',{code});
+  if(error){alert(error.message);return;}
+  alert(data==='pending'?'Request sent. Wait for admin approval.':'You joined the community!');commsView();
+}
+async function commsView(){
+  if(chan){sb.removeChannel(chan);chan=null;}curConv=null;
+  const box=el('div',{class:'list'},el('div',{class:'empty'},'Loading...'));
+  $app.replaceChildren(
+    el('header',{},el('h1',{},el('span',{class:'logo'},'CHAT'),'VERSE'),
+      el('button',{onclick:async()=>{
+        const n=(prompt('Community name')||'').trim();if(n.length<2)return;
+        const d=(prompt('Description (optional)')||'').trim()||null;
+        const {data:id,error}=await sb.rpc('create_community',{p_name:n,p_desc:d});
+        if(error){alert(error.message);return;}commView(id);}},'＋ New'),
+      el('button',{onclick:()=>joinByCode(prompt('Paste invite link or code'))},'🔗 Join')),
+    tabBar('c'),box);
+  const {data,error}=await sb.from('community_members')
+    .select('community_id,role,status,communities(id,name,description)').eq('user_id',me.id);
+  if(error){box.replaceChildren(el('div',{class:'empty'},'Error: '+error.message));return;}
+  if(!data.length){box.replaceChildren(el('div',{class:'empty'},'No communities yet. Create one or join with an invite link.'));return;}
+  box.replaceChildren(...data.map(d=>{const c=d.communities;
+    if(!c||d.status==='pending')return el('div',{class:'row'},el('div',{class:'av'},'⏳'),
+      el('div',{},el('div',{},'Join request'),el('div',{class:'sub'},'Waiting for admin approval')));
+    return el('div',{class:'row',onclick:()=>commView(c.id)},el('div',{class:'av'},ini(c.name)),
+      el('div',{},el('div',{},c.name),el('div',{class:'sub'},d.role+' · '+(c.description||'').slice(0,40))));}));
+}
+async function commView(id){
+  const box=el('div',{class:'list'},el('div',{class:'empty'},'Loading...'));
+  $app.replaceChildren(el('header',{},el('button',{onclick:commsView},'←'),el('h1',{},'Community')),box);
+  const [{data:c,error},{data:mem},{data:grps},{data:myc}]=await Promise.all([
+    sb.from('communities').select('*').eq('id',id).single(),
+    sb.from('community_members').select('user_id,role,status,profiles(display_name,username)').eq('community_id',id),
+    sb.from('groups').select('id,name,conversation_id,invite_code,is_announcement').eq('community_id',id),
+    sb.from('conversation_members').select('conversation_id').eq('user_id',me.id)]);
+  if(error||!c){box.replaceChildren(el('div',{class:'empty'},'Not available'));return;}
+  const my=(mem||[]).find(m=>m.user_id===me.id)||{};
+  const mgr=['owner','admin'].includes(my.role),adm=mgr||my.role==='moderator';
+  const inConv=new Set((myc||[]).map(x=>x.conversation_id));
+  const reload=()=>commView(id);
+  const sec=(t,b)=>el('div',{class:'sec'},el('span',{},t),b||'');
+  const mb=(t,f,cls)=>el('button',{class:'mb '+(cls||''),onclick:e=>{e.stopPropagation();f();}},t);
+  const cm=(uid)=>({community_id:id,user_id:uid});
+  const P=[el('div',{class:'card'},el('h2',{},c.name),el('div',{class:'sub'},c.description||'No description'))];
+  if(adm){
+    P.push(sec('Invite link'),el('div',{class:'row'},el('div',{class:'sub',style:'flex:1;word-break:break-all'},linkOf(c.invite_code)),
+      mb('Copy',()=>navigator.clipboard.writeText(linkOf(c.invite_code)).then(()=>alert('Link copied')))));
+    if(mgr)P.push(el('div',{class:'row'},el('div',{style:'flex:1'},'Admin approval: '+(c.requires_approval?'ON':'OFF')),
+      mb('Change',async()=>{await sb.from('communities').update({requires_approval:!c.requires_approval}).eq('id',id);reload();})));
+  }
+  const pend=(mem||[]).filter(m=>m.status==='pending');
+  if(adm&&pend.length)P.push(sec('Join requests ('+pend.length+')'),...pend.map(m=>el('div',{class:'row'},
+    el('div',{style:'flex:1'},m.profiles?.display_name||'User'),
+    mb('Approve',async()=>{await sb.from('community_members').update({status:'active'}).match(cm(m.user_id));reload();}),
+    mb('Reject',async()=>{await sb.from('community_members').delete().match(cm(m.user_id));reload();},'r'))));
+  P.push(sec('Groups',adm?mb('＋ Group',async()=>{
+    const n=(prompt('Group name')||'').trim();if(n.length<2)return;
+    const ann=confirm('Announcement group? OK = only admins can post. Cancel = everyone can chat.');
+    const {data:gid,error}=await sb.rpc('create_group',{p_name:n,p_community:id});
+    if(error){alert(error.message);return;}
+    if(ann)await sb.from('groups').update({is_announcement:true}).eq('id',gid);reload();}):''));
+  (grps||[]).forEach(g=>P.push(el('div',{class:'row',onclick:async()=>{
+    if(inConv.has(g.conversation_id)){chatView(g.conversation_id,g.name);return;}
+    if(!confirm('Join "'+g.name+'"?'))return;
+    const {error}=await sb.rpc('join_group_by_code',{code:g.invite_code});
+    if(error){alert(error.message);return;}chatView(g.conversation_id,g.name);}},
+    el('div',{class:'av'},g.is_announcement?'📢':ini(g.name)),
+    el('div',{style:'flex:1'},el('div',{},g.name),el('div',{class:'sub'},g.is_announcement?'Announcements':'Group')),
+    inConv.has(g.conversation_id)?'':el('span',{class:'badge'},'Join'))));
+  if(!(grps||[]).length)P.push(el('div',{class:'empty'},'No groups yet'));
+  const act=(mem||[]).filter(m=>m.status==='active');
+  P.push(sec('Members ('+act.length+')'),...act.map(m=>el('div',{class:'row'},
+    el('div',{class:'av'},ini(m.profiles?.display_name)),
+    el('div',{style:'flex:1'},el('div',{},m.profiles?.display_name||'User'),
+      el('div',{class:'sub'},'@'+(m.profiles?.username||'')+' · '+m.role)),
+    (adm&&m.role!=='owner'&&m.user_id!==me.id&&(mgr||m.role==='member'))?[
+      mgr?mb('Role',async()=>{const r=(prompt('Role: admin / moderator / member',m.role)||'').trim().toLowerCase();
+        if(!['admin','moderator','member'].includes(r))return;
+        await sb.from('community_members').update({role:r}).match(cm(m.user_id));reload();}):'',
+      mb('Remove',async()=>{if(!confirm('Remove this member?'))return;
+        await sb.from('community_members').delete().match(cm(m.user_id));reload();},'r')]:'')));
+  P.push(el('div',{class:'row'},my.role==='owner'
+    ?mb('Delete community',async()=>{if(!confirm('Delete this community and all its groups?'))return;
+        await sb.from('communities').delete().eq('id',id);commsView();},'r')
+    :mb('Leave community',async()=>{if(!confirm('Leave this community?'))return;
+        await sb.from('community_members').delete().match(cm(me.id));commsView();},'r')));
+  box.replaceChildren(...P);
+}
+
 /* ---------- BOOT ---------- */
 sb.auth.onAuthStateChange((ev,session)=>{
-  if(session){const first=!me;me=session.user;if(first||ev==='SIGNED_IN')setTimeout(homeView,0);}
+  if(session){const first=!me;me=session.user;if(first||ev==='SIGNED_IN')setTimeout(()=>{homeView();checkJoinLink();},0);}
   else{me=null;if(chan){sb.removeChannel(chan);chan=null;}authView();}
 });
 authView();
