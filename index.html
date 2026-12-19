@@ -93,6 +93,13 @@ audio{max-width:100%;height:40px}
 .stat b{font-size:28px;color:var(--g2)}.stat span{font-size:13px;opacity:.7}
 .inst{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));max-width:700px;margin:auto;background:var(--dk);color:#fff;padding:10px 12px;border-radius:14px;display:flex;align-items:center;gap:8px;z-index:18;box-shadow:0 4px 14px rgba(0,0,0,.35)}
 .inst span{flex:1;font-size:14px}.inst .x{background:none;border:0;color:#fff;font-size:16px}
+.hero{text-align:center;padding:36px 24px 20px;display:flex;flex-direction:column;gap:12px;align-items:center;background:var(--card)}
+.hero h1{font-size:36px}.hero p{opacity:.75;font-size:18px}.hero .btn{width:100%;max-width:320px}
+.feats{padding:10px 14px}.feat{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);align-items:flex-start}
+.fi{font-size:26px;width:36px;text-align:center}
+.foot{text-align:center;padding:20px;font-size:14px}
+a{color:var(--g2)}
+.legal{padding:14px 18px 40px}.legal h3{margin:18px 0 6px;color:var(--g2)}.legal p{line-height:1.55}
 </style>
 </head>
 <body>
@@ -117,6 +124,8 @@ function authView(){
   const pass=el('input',{type:'password',placeholder:'Password (min 6)',autocomplete:'current-password'});
   const user=el('input',{placeholder:'Username (a-z, 0-9, _)',class:mode==='login'?'hide':''});
   const name=el('input',{placeholder:'Display name',class:mode==='login'?'hide':''});
+  const agree=el('input',{type:'checkbox',style:'width:auto;margin-right:6px'});
+  const agreeRow=mode==='login'?'':el('label',{class:'sub'},agree,'I agree to the ',el('a',{href:'#terms'},'Terms'),' and ',el('a',{href:'#privacy'},'Privacy Policy'));
   const go=el('button',{class:'btn'},mode==='login'?'Login':'Create account');
   const forgot=el('button',{class:'link',onclick:async()=>{
     if(!email.value){note.textContent='Enter your email first';return;}
@@ -134,6 +143,7 @@ function authView(){
         const u=user.value.trim().toLowerCase();
         if(!/^[a-z0-9_]{3,30}$/.test(u))throw new Error('Username: 3-30 chars, a-z 0-9 _');
         if(pass.value.length<6)throw new Error('Password must be 6+ characters');
+        if(!agree.checked)throw new Error('Please accept the Terms and Privacy Policy');
         const {data,error}=await sb.auth.signUp({email:email.value.trim(),password:pass.value,
           options:{data:{username:u,display_name:name.value.trim()||u}}});
         if(error)throw error;
@@ -145,7 +155,9 @@ function authView(){
     el('header',{},el('h1',{},el('span',{class:'logo'},'CHAT'),'VERSE')),
     el('div',{class:'auth'},el('h2',{},mode==='login'?'Welcome back':'Create your account'),
       el('div',{class:'sub'},'One Community, Endless Connections.'),
-      email,user,name,pass,note,go,sw,mode==='login'?forgot:''));
+      email,user,name,pass,agreeRow,note,go,sw,mode==='login'?forgot:'',
+      el('button',{class:'link',onclick:landingView},'← Back'),
+      el('div',{class:'sub'},el('a',{href:'#terms'},'Terms'),' · ',el('a',{href:'#privacy'},'Privacy Policy'))));
 }
 
 /* ---------- HOME ---------- */
@@ -630,6 +642,7 @@ async function settingsView(){
         el('div',{class:'sub'},'Alerts show while the app is open in the background. Full push needs the installed app (coming later).')),
       el('div',{class:'sec'},el('span',{},'Blocked users')),el('div',{class:'card'},blk),
       el('div',{class:'sec'},el('span',{},'Storage')),el('div',{class:'card'},stor),
+      el('div',{class:'card'},mbtn('Terms & Conditions',()=>legalView('terms')),mbtn('Privacy Policy',()=>legalView('privacy'))),
       el('div',{class:'sec'},el('span',{},'Account')),
       el('div',{class:'card'},el('div',{class:'sub'},p.username?'@'+p.username+' · '+me.email:me.email),
         mbtn('Change password',async()=>{const np=prompt('New password (min 6 characters)');if(!np)return;
@@ -747,12 +760,62 @@ if(/iphone|ipad/i.test(navigator.userAgent)&&!standalone()&&!instDismissed())
 addEventListener('offline',()=>toast('You are offline. Messages cannot be sent.'));
 addEventListener('online',()=>toast('Back online'));
 
+/* ---------- LANDING & LEGAL ---------- */
+const CONTACT='nexussolution603@gmail.com';
+const FEATS=[['💬','Private & group chats','Real-time messages with replies, reactions, edit and delete.'],
+  ['👥','Communities','Groups, roles, invite links and join approval.'],
+  ['◎','24-hour status','Share text or photo updates with your contacts.'],
+  ['🎤','Media & voice','Photos, video, files and voice messages up to 25 MB.'],
+  ['🛡','Built-in safety','Block, report, and admin moderation tools.'],
+  ['📲','Install it','Add CHATVERSE to your home screen like a native app.']];
+const LEGAL={
+privacy:{t:'Privacy Policy',s:[
+['1. What we collect','Account details (email, username, display name; passwords are handled by our authentication provider and are never visible to us). Profile details you add (photo, bio, about). Content you create (messages, photos, videos, files, voice messages, statuses, reactions). Social data (contacts created when you start chats, blocked users, communities and groups you belong to). Activity data (last seen time, notifications). Reports you file or that are filed about you.'],
+['2. How we use it','To run the service: deliver messages, show communities and statuses, send notifications, keep the platform safe, review reports, and prevent abuse. We do not sell your data and we do not show ads.'],
+['3. Who can see your data','People in a chat see its messages. Community members see the member list with names and roles. Statuses are shown only to the audience you pick (everyone or contacts). Your display name, username, photo and bio can be found by other signed-in users through search. Platform administrators can access account data and content for moderation, safety and legal reasons.'],
+['4. Security and encryption','Data is sent over HTTPS and protected by access rules so users can only read what they are allowed to. Messages are NOT end-to-end encrypted: they are stored on our servers (hosted with Supabase). Do not share highly sensitive information such as passwords or card numbers.'],
+['5. Retention','Messages stay until you delete them (deleted messages are hidden and their text removed). Statuses disappear from the app after 24 hours. Your data stays while your account is active.'],
+['6. Your choices','You can edit your profile, delete your own messages and statuses, block and report users, and change your password in Settings. To delete your account and data, email us at '+CONTACT+'.'],
+['7. Children','CHATVERSE is not for children under 13. If you believe a child has created an account, contact us and we will remove it.'],
+['8. Changes and contact','We may update this policy and will change the date above. Questions: '+CONTACT+'.']]},
+terms:{t:'Terms & Conditions',s:[
+['1. Accepting these terms','By creating an account or using CHATVERSE you agree to these Terms and the Privacy Policy. If you do not agree, please do not use the service.'],
+['2. Your account','You must be at least 13 years old. Give accurate information, keep your password secure, and tell us if you think your account was accessed without permission. You are responsible for activity on your account.'],
+['3. Your content','You own what you post. You give CHATVERSE permission to store, process and show it as needed to run the service. You are responsible for your content and for having the right to share it.'],
+['4. Acceptable use','Do not use CHATVERSE for anything illegal; to harass, threaten or bully; to share sexual content involving minors or any content that exploits children; to spread malware or scams; to send spam; to impersonate others; or to scrape or attack the service.'],
+['5. Moderation','Users can report content and accounts. We may remove content, suspend or delete accounts or communities that break these terms, with or without notice.'],
+['6. Communities and groups','Owners and admins manage their communities and groups, including who joins and what is allowed. They must follow these terms and are responsible for enforcing reasonable rules.'],
+['7. Service availability','CHATVERSE is provided “as is”. We try to keep it running but do not promise it will always be available or error-free. Features may change.'],
+['8. Limits of liability','To the extent allowed by law, we are not liable for indirect or consequential losses, or for content posted by users.'],
+['9. Ending your use','You can stop using CHATVERSE at any time. We may suspend or end access if you break these terms.'],
+['10. Changes and contact','We may update these terms and will change the date above. Questions: '+CONTACT+'.']]}};
+function legalView(k){
+  const d=LEGAL[k];
+  const back=()=>{history.replaceState(null,'',location.pathname);if(me)settingsView();else landingView();};
+  $app.replaceChildren(el('header',{},el('button',{onclick:back},'←'),el('h1',{},d.t)),
+    el('div',{class:'list legal'},el('div',{class:'sub'},'Last updated: December 19, 2026'),
+      ...d.s.flatMap(([h,t])=>[el('h3',{},h),el('p',{},t)])));
+}
+function landingView(){
+  $app.replaceChildren(el('div',{class:'list'},
+    el('div',{class:'hero'},el('img',{src:'icon-192.png',alt:'CHATVERSE logo',width:96,height:96}),
+      el('h1',{},el('span',{class:'logo'},'CHAT'),'VERSE'),el('p',{},'One Community, Endless Connections.'),
+      el('button',{class:'btn',onclick:()=>{mode='register';authView();}},'Get started'),
+      el('button',{class:'link',onclick:()=>{mode='login';authView();}},'I already have an account')),
+    el('div',{class:'feats'},FEATS.map(([i,t,d])=>el('div',{class:'feat'},el('div',{class:'fi'},i),
+      el('div',{},el('b',{},t),el('div',{class:'sub'},d))))),
+    el('div',{class:'foot'},el('a',{href:'#terms'},'Terms'),' · ',el('a',{href:'#privacy'},'Privacy Policy'))));
+}
+const route=()=>{const h=location.hash;
+  if(h==='#privacy'||h==='#terms')legalView(h.slice(1));else if(h.startsWith('#join='))authView();else landingView();};
+addEventListener('hashchange',()=>{const h=location.hash;if(h==='#privacy'||h==='#terms')legalView(h.slice(1));});
+
 /* ---------- BOOT ---------- */
 sb.auth.onAuthStateChange((ev,session)=>{
   if(session){const first=!me;me=session.user;if(first||ev==='SIGNED_IN')setTimeout(()=>{listenNotifs();homeView();checkJoinLink();sessionCheck();},0);}
-  else{me=null;if(nchan){sb.removeChannel(nchan);nchan=null;}if(chan){sb.removeChannel(chan);chan=null;}authView();}
+  else{me=null;if(nchan){sb.removeChannel(nchan);nchan=null;}if(chan){sb.removeChannel(chan);chan=null;}route();}
 });
-authView();
+route();
 </script>
 </body>
 </html>
