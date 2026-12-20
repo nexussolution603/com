@@ -1,6 +1,6 @@
 // CHATVERSE service worker: offline app shell. Never caches Supabase data or auth.
-const V = 'cv-v6';
-const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
+const V = 'cv-v7';
+const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'badge-96.png'];
 const CDN = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js';
 
 self.addEventListener('install', e => {
@@ -42,7 +42,7 @@ self.addEventListener('push', e => {
     const list = await clients.matchAll({ type: 'window', includeUncontrolled: true });
     if (list.some(c => c.visibilityState === 'visible' && c.focused)) return;
     await self.registration.showNotification(d.title || 'CHATVERSE', {
-      body: d.body || '', icon: 'icon-192.png', badge: 'icon-192.png', tag: d.tag, renotify: !!d.tag,
+      body: d.body || '', icon: 'icon-192.png', badge: 'badge-96.png', tag: d.tag, renotify: !!d.tag,
       vibrate: [200, 100, 200], silent: false, timestamp: Date.now(), data: d.data || {}
     });
   })());

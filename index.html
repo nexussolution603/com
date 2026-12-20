@@ -263,6 +263,36 @@ textarea{padding:12px;border:1px solid var(--line);border-radius:10px;background
 .qrbox{background:#fff;padding:12px;border-radius:14px;display:inline-block;color:#000}
 .qrbox svg{width:210px;height:210px;display:block}
 .qrv{width:100%;border-radius:12px;background:#000;max-height:320px;object-fit:cover}
+/* layout hardening: nothing sticks together or overflows */
+header{gap:8px;flex-wrap:nowrap}
+header>button,header>.hq{flex:none;white-space:nowrap;padding:6px 8px}
+header h1{display:flex;align-items:center;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:19px}
+.logo{white-space:nowrap}.logo::before{flex:none}
+.row>div,.row0>div,.cinfo,.card{min-width:0}
+img,video,canvas{max-width:100%}
+.b{max-width:85%;overflow-wrap:anywhere}.b *{max-width:100%}
+.compose{gap:6px}.compose input{min-width:0;flex:1}
+#bnav .nb{min-width:0;padding-left:2px;padding-right:2px}#bnav .nl{white-space:nowrap;font-size:10.5px}
+.sheet{padding-bottom:calc(14px + env(safe-area-inset-bottom,0px))}
+.post,.card{overflow:hidden}
+.list{-webkit-overflow-scrolling:touch}
+@media(max-width:767px){.hs{display:none}}
+@media(max-width:400px){header h1{font-size:17px}.logo::before{width:22px;height:22px;margin-right:6px}.chip{padding:7px 11px}}
+/* media center */
+.mgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;padding:3px}
+.mt{position:relative;aspect-ratio:1;background:var(--card2);overflow:hidden;cursor:pointer}
+.mt img,.mt video{width:100%;height:100%;object-fit:cover;display:block}
+.mt .pl{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:26px;text-shadow:0 0 8px #000}
+.pvm{max-width:100%;max-height:100%}
+.upbar{position:fixed;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom,0px));max-width:560px;margin:auto;background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:12px;padding:10px 12px;z-index:30;overflow:hidden;font-size:14px}
+.upfill{display:block;height:4px;width:0;background:var(--g);margin-top:8px;border-radius:2px;transition:width .15s}
+@media(min-width:768px){.mgrid{grid-template-columns:repeat(5,1fr)}}
+/* unread badge on the Chats tab, link-style buttons */
+.nb{position:relative}
+.navb{background:#ff3b30;color:#fff;font-size:11px;font-weight:700;border-radius:10px;min-width:18px;height:18px;line-height:18px;text-align:center;padding:0 5px}
+#bnav .navb{position:absolute;top:3px;left:calc(50% + 6px)}
+#side .navb{margin-left:auto}
+a.mb{display:inline-block;text-decoration:none;color:#04210f}
 </style>
 </head>
 <body>
@@ -482,7 +512,10 @@ function sheet(m){
       m.edited_at?B('🕘 Edit history',()=>editHistory(m)):'',
       mine&&m.body&&!m.media_url?B('✏️ Edit',()=>edit(m)):'',
       B('🙈 Delete for me',()=>hideForMe([m])),
-      mine?B('🗑 Delete for everyone',()=>del(m)):B('🚩 Report',()=>report({target_message:m.id,target_user:m.sender_id}))));
+      mine?B('🗑 Delete for everyone',()=>del(m)):B('🚩 Report',()=>report({target_message:m.id,target_user:m.sender_id})),
+      (isGroup&&!mine&&(myGroupRole==='admin'||myGroupRole==='moderator'))?B('🛡 Remove (moderator)',async()=>{
+        if(!await askYes('Remove this message for everyone?',{ok:'Remove'}))return;
+        const {error}=await sb.rpc('moderate_delete_message',{p_message:m.id});if(error)alert(error.message);}):''));
   document.body.append(ov);
 }
 async function getConvList(){
@@ -545,35 +578,6 @@ async function searchChat(cid){
       (m.sender_id===me.id?'You':names[m.sender_id]||'User')+' · '+new Date(m.created_at).toLocaleDateString()+': '+m.body.slice(0,60)))));
   document.body.append(ov);
 }
-async function groupInfo(cid,gid,title){
-  const box=el('div',{class:'list'},skel());
-  $app.replaceChildren(el('header',{},el('button',{onclick:()=>chatView(cid,title)},'←'),el('h1',{},'Group info')),box);
-  const [{data:g},{data:mem}]=await Promise.all([
-    sb.from('groups').select('name,description,admin_only_messaging,is_announcement,avatar_url').eq('id',gid).single(),
-    sb.from('group_members').select('user_id,role,profiles(display_name,username,avatar_url)').eq('group_id',gid)]);
-  if(!g){box.replaceChildren(el('div',{class:'empty'},'Not available'));return;}
-  const my=(mem||[]).find(m=>m.user_id===me.id)||{},isAd=my.role==='admin',again=n=>groupInfo(cid,gid,n||title);
-  const P=[el('div',{class:'card'},avEl(g.name,g.avatar_url,'big'),el('h2',{style:'margin-top:8px'},g.name),el('div',{class:'sub'},g.description||'No description'),
-    isAd?mbtn('Change photo',()=>pickImage(3,async f=>{const u=await uploadPublic(f,'group');if(!u)return;
-      const {error}=await sb.from('groups').update({avatar_url:u}).eq('id',gid);if(error)alert(error.message);else again();})):'',
-    isAd?mbtn('Edit',async()=>{const n=(await askText('Group name',g.name)||'').trim();if(n.length<2)return;
-      const d=(await askText('Description',g.description||'')||'').trim()||null;
-      await sb.from('groups').update({name:n,description:d}).eq('id',gid);again(n);}):'')];
-  if(isAd&&!g.is_announcement)P.push(el('div',{class:'row'},el('div',{style:'flex:1'},'Only admins can send: '+(g.admin_only_messaging?'ON':'OFF')),
-    mbtn('Change',async()=>{await sb.from('groups').update({admin_only_messaging:!g.admin_only_messaging}).eq('id',gid);again();})));
-  P.push(el('div',{class:'sec'},el('span',{},'Members ('+mem.length+')')));
-  mem.forEach(m=>P.push(el('div',{class:'row'},avEl(m.profiles?.display_name,m.profiles?.avatar_url),
-    el('div',{style:'flex:1;min-width:0'},el('div',{},(m.profiles?.display_name||'User')+(m.user_id===me.id?' (You)':'')),
-      el('div',{class:'sub'},'@'+(m.profiles?.username||'')+' · '+m.role)),
-    (isAd&&m.user_id!==me.id)?[
-      mbtn(m.role==='admin'?'Remove admin':'Make admin',async()=>{await sb.from('group_members').update({role:m.role==='admin'?'member':'admin'}).match({group_id:gid,user_id:m.user_id});again();}),
-      mbtn('Remove',async()=>{if(!await askYes('Remove this member?'))return;
-        const {error}=await sb.rpc('remove_group_member',{p_conversation:cid,p_user:m.user_id});if(error)alert(error.message);again();},'r')]:'')));
-  P.push(el('div',{class:'row'},mbtn('Leave group',()=>leaveGroup(cid),'r'),
-    isAd?mbtn('Delete group',async()=>{if(!await askYes('Delete this group for everyone?'))return;
-      const {error}=await sb.rpc('delete_group',{p_conversation:cid});if(error)alert(error.message);else homeView();},'r'):''));
-  box.replaceChildren(...P);
-}
 
 /* ---------- MEDIA ---------- */
 const sgn={};
@@ -602,8 +606,10 @@ async function sendFile(cid,file,type){
   const mime=(file.type||'').split(';')[0];
   const ext=((file.name&&file.name.includes('.'))?file.name.split('.').pop():(mime.split('/')[1]||'bin')).replace(/[^a-z0-9]/gi,'').slice(0,5).toLowerCase();
   const path=me.id+'/'+crypto.randomUUID()+'.'+ext;
-  const {error:e1}=await sb.storage.from('chat-media').upload(path,file,{contentType:mime});
-  if(e1){alert('Upload failed: '+e1.message);return;}
+  const pg=showProg(file.name||(type==='voice'?'voice message':type));
+  try{await uploadWithProgress('chat-media',path,file,mime,pg.set);}
+  catch(e1){pg.done();alert('Upload failed: '+friendly(e1.message));return;}
+  pg.done();
   const row={conversation_id:cid,sender_id:me.id,body:type==='document'?(file.name||'Document'):null,
     media_url:path,media_type:type,reply_to:replyTo?replyTo.id:null};
   replyTo=null;rbar.classList.add('hide');
@@ -687,7 +693,7 @@ async function chatView(cid,title){
   const openInfo=()=>isGroup?groupInfo(cid,grp.id,title):(otherId&&profileView(otherId,title));
   composeRef=el('div',{class:'compose'},emo,inp,clip,fi,mic,el('button',{onclick:send},'➤'));
   selBar=el('div',{class:'selbar hide'});
-  const items=()=>[['🔍 Search in chat',()=>searchChat(cid)],['⭐ Starred messages',()=>starredView(cid)],
+  const items=()=>[['🔍 Search in chat',()=>searchChat(cid)],['⭐ Starred messages',()=>starredView(cid)],['🗂 Media, links and files',()=>mediaView(cid)],
     ['⏳ Disappearing messages: '+disLabel(disSecs),()=>disMenu(cid,()=>chatView(cid,title))],['🎨 Wallpaper',()=>wallMenu(cid)],['☑️ Select messages',()=>enterSel()],
     [muted?'🔔 Unmute notifications':'🔕 Mute notifications',async()=>{muted=!muted;
       await sb.from('conversation_members').update({muted}).match({conversation_id:cid,user_id:me.id});toast(muted?'Chat muted':'Chat unmuted');}],
@@ -698,6 +704,7 @@ async function chatView(cid,title){
       el('h1',{style:'cursor:pointer;min-width:0',onclick:openInfo},title+(disSecs?' ⏳':''),psEl),el('button',{onclick:()=>menu(items())},'⋮')),
     pinBar,box,rbar,mbar,selBar,composeRef);
   if(otherId)startPresence(psEl,otherId);applyWall(cid);
+  myGroupRole=null;if(isGroup&&grp)sb.from('group_members').select('role').match({group_id:grp.id,user_id:me.id}).maybeSingle().then(({data})=>{myGroupRole=data?data.role:null;});
   const {data,error}=first;
   if(error){box.replaceChildren(el('div',{class:'empty'},friendly(error.message)));return;}
   hasMore=data.length===50;data.forEach(m=>msgMap[m.id]=m);
@@ -727,7 +734,8 @@ async function chatView(cid,title){
 
 /* ---------- COMMUNITIES ---------- */
 const linkOf=code=>location.origin+location.pathname+'#join='+code;
-function checkJoinLink(){const um=location.hash.match(/^#u=([A-Za-z0-9]+)/);if(um){history.replaceState(null,'',location.pathname);openByCode(um[1]);return;}
+function checkJoinLink(){const gm=location.hash.match(/^#g=([A-Za-z0-9]+)/);if(gm){history.replaceState(null,'',location.pathname);joinGroupLink(gm[1]);return;}
+  const um=location.hash.match(/^#u=([A-Za-z0-9]+)/);if(um){history.replaceState(null,'',location.pathname);openByCode(um[1]);return;}
   const pp=location.hash.match(/^#post=([\w-]+)/);if(pp){history.replaceState(null,'',location.pathname);postView(pp[1]);return;}
   const o=location.hash.match(/^#open=([\w-]+)/);if(o){history.replaceState(null,'',location.pathname);openConv(o[1]);return;}
   const m=location.hash.match(/^#join=(\w+)/);if(m){history.replaceState(null,'',location.pathname);joinByCode(m[1]);}}
@@ -806,8 +814,10 @@ async function commView(id){
   (grps||[]).forEach(g=>P.push(el('div',{class:'row',onclick:async()=>{
     if(inConv.has(g.conversation_id)){chatView(g.conversation_id,g.name);return;}
     if(!await askYes('Join "'+g.name+'"?'))return;
-    const {error}=await sb.rpc('join_group_by_code',{code:g.invite_code});
-    if(error){alert(error.message);return;}chatView(g.conversation_id,g.name);}},
+    const {data:jr,error}=await sb.rpc('join_group_by_code',{code:g.invite_code});
+    if(error){alert(error.message);return;}
+    if(jr&&jr.status==='pending'){alert('Request sent. The group admins need to approve it.');return;}
+    refreshListsSoon();chatView(g.conversation_id,g.name);}},
     el('div',{class:'av'},g.is_announcement?'📢':ini(g.name)),
     el('div',{style:'flex:1'},el('div',{},g.name),el('div',{class:'sub'},g.is_announcement?'Announcements':'Group')),
     inConv.has(g.conversation_id)?'':el('span',{class:'badge'},'Join'))));
@@ -874,7 +884,7 @@ function listenNotifs(){
         if(n.data&&n.data.post_id)postView(n.data.post_id);else if(n.data&&n.data.conversation_id)openConv(n.data.conversation_id);
         else if(n.data&&n.data.community_id)commView(n.data.community_id);else if(n.type==='friend_request'||n.type==='friend_accept')friendsView();else notifView();});
       try{if(navigator.vibrate)navigator.vibrate(150);}catch(e){}
-      try{if('Notification' in window&&Notification.permission==='granted'&&document.hidden&&navigator.serviceWorker)navigator.serviceWorker.ready.then(r=>r.showNotification(n.title,{body:n.body||'',icon:'icon-192.png',badge:'icon-192.png'}));}catch(e){}
+      try{if('Notification' in window&&Notification.permission==='granted'&&document.hidden&&navigator.serviceWorker)navigator.serviceWorker.ready.then(r=>r.showNotification(n.title,{body:n.body||'',icon:'icon-192.png',badge:'badge-96.png'}));}catch(e){}
       updateNotifBadge(true);}).subscribe();
 }
 function tabBar(a){setNav(a);return el('div',{class:'tabs'});}
@@ -1347,7 +1357,7 @@ function applyTheme(){
 applyTheme();
 
 let myProf=null,shellBuilt=false;
-const nb=(k,i,l,f)=>el('button',{class:'nb nb-'+k,onclick:f},iconEl(i),el('span',{class:'nl'},l));
+const nb=(k,i,l,f)=>el('button',{class:'nb nb-'+k,onclick:f},iconEl(i),el('span',{class:'nl'},l),k==='h'?el('span',{class:'navb hide'}):'');
 function setNav(k){document.body.dataset.nav=k;
   document.querySelectorAll('.nb').forEach(b=>b.classList.toggle('on',b.classList.contains('nb-'+k)));}
 function updateMe(){
@@ -1375,7 +1385,7 @@ function buildShell(){
   $('top').replaceChildren(el('div',{class:'brand',onclick:()=>dashView()},el('span',{class:'logo'},'CHAT'),'VERSE'),
     el('div',{class:'gsearch'},iconEl('search'),gs),
     el('button',{class:'tb bellw',onclick:()=>notifView()},iconEl('bell'),el('span',{class:'badge nbadge hide'})),
-    el('button',{class:'ub',id:'ub',onclick:()=>menu([['👤 My profile',()=>profileView(me.id,'Profile')],['📱 My QR & ID',()=>myCardView()],['⭐ Starred messages',()=>starredView()],['⚙️ Settings',()=>settingsView()],
+    el('button',{class:'ub',id:'ub',onclick:()=>menu([['👤 My profile',()=>profileView(me.id,'Profile')],['📱 My QR & ID',()=>myCardView()],['🗂 Files & Media',()=>mediaView()],['⭐ Starred messages',()=>starredView()],['⚙️ Settings',()=>settingsView()],
       ['❓ Help & Support',()=>helpView()],['🚪 Logout',async()=>{await unsubPush();await sb.auth.signOut();}]])}));
   $('clist').replaceChildren(el('div',{class:'ct'},'Chats'),el('div',{class:'list',id:'clbox'}));
   $('bnav').replaceChildren(nb('d','home','Home',()=>dashView()),nb('h','chat','Chats',()=>homeView()),
@@ -1440,7 +1450,12 @@ function renderEntry(e){
   e.box.replaceChildren(...(rows.length?rows.map(convRow):[el('div',{class:'empty'},e.filt==='group'?'No group chats yet.':'No chats yet. Search a person or create a group.')]));
   return true;
 }
-const renderAllLists=()=>{lists=lists.filter(renderEntry);};
+function updateNavBadges(){
+  const n=Array.isArray(convModel)?convModel.reduce((a,c)=>a+(c.muted?0:c.cnt),0):0;
+  document.querySelectorAll('.navb').forEach(b=>{b.textContent=n>99?'99+':n;b.classList.toggle('hide',!n);});
+  document.title=(n?'('+n+') ':'')+'CHATVERSE';
+}
+const renderAllLists=()=>{lists=lists.filter(renderEntry);updateNavBadges();};
 function bindList(box,filt,limit){
   const e={box,filt,limit};lists.push(e);renderEntry(e);
   getConvModel(true).then(renderAllLists);
@@ -1455,8 +1470,8 @@ async function homeView(f){
   const q=el('input',{placeholder:'Search people by username or name'});
   let t;q.oninput=()=>{clearTimeout(t);t=setTimeout(()=>search(q.value.trim(),results,convs),300);};
   $app.replaceChildren(
-    hdr(el('button',{onclick:newGroup},'＋ Group'),el('button',{onclick:friendsView},'🤝',el('span',{class:'badge fbadge hide'})),
-      el('button',{onclick:()=>settingsView()},'⚙')),
+    hdr(el('button',{onclick:newGroup,title:'New group'},'＋👥'),el('button',{onclick:friendsView},'🤝',el('span',{class:'badge fbadge hide'})),
+      el('button',{class:'hs',onclick:()=>settingsView()},'⚙')),
     tabBar(filt==='group'?'g':'h'),el('div',{class:'search'},q),results,convs);
   bindList(convs,filt);updateFriendBadge();
 }
@@ -1672,7 +1687,7 @@ async function profileView(uid,nm){
     uid===me.id?Promise.resolve({data:null}):sb.from('friendships').select('requester,addressee,status')
       .or('and(requester.eq.'+me.id+',addressee.eq.'+uid+'),and(requester.eq.'+uid+',addressee.eq.'+me.id+')').maybeSingle()]);
   if(!p){box.replaceChildren(el('div',{class:'empty'},'Profile not available'));return;}
-  const acts=uid===me.id?[mbtn('Edit profile',settingsView),mbtn('My QR & ID',myCardView),mbtn('⭐ Starred',()=>starredView()),mbtn('Help',helpView),mbtn('Logout',async()=>{await unsubPush();await sb.auth.signOut();},'r')]
+  const acts=uid===me.id?[mbtn('Edit profile',settingsView),mbtn('My QR & ID',myCardView),mbtn('🗂 Files & Media',()=>mediaView()),mbtn('⭐ Starred',()=>starredView()),mbtn('Help',helpView),mbtn('Logout',async()=>{await unsubPush();await sb.auth.signOut();},'r')]
     :[friendBtn(f,uid,()=>profileView(uid,nm)),
       mbtn('Message',async()=>{const {data:cid,error}=await sb.rpc('start_direct_chat',{other:uid});if(error)alert(error.message);else chatView(cid,p.display_name);}),
       mbtn('Block',()=>block(uid,p.display_name),'r')];
@@ -1958,6 +1973,250 @@ async function myCardView(){
   loadQR().then(()=>{const q=qrcode(0,'M');q.addData(link);q.make();qrBox.innerHTML=q.createSvgTag({cellSize:6,margin:0,scalable:true});})
     .catch(()=>qrBox.replaceChildren(el('div',{class:'sub'},'QR code could not load. Use the ID or link above.')));
 }
+/* ---------- MEDIA CENTER (step 3) ---------- */
+function showProg(name){
+  const bar=el('div',{class:'upbar'},el('span',{},'Uploading '+name.slice(0,26)+'… 0%'),el('i',{class:'upfill'}));
+  document.body.append(bar);
+  return {set:p=>{bar.firstChild.textContent='Uploading '+name.slice(0,26)+'… '+p+'%';bar.lastChild.style.width=p+'%';},done:()=>bar.remove()};
+}
+async function uploadWithProgress(bucket,path,file,mime,onP){
+  const {data:{session}}=await sb.auth.getSession();
+  if(!session)throw new Error('Your session expired. Please log in again.');
+  return new Promise((res,rej)=>{
+    const x=new XMLHttpRequest();
+    x.open('POST',SB_URL+'/storage/v1/object/'+bucket+'/'+path.split('/').map(encodeURIComponent).join('/'));
+    x.setRequestHeader('Authorization','Bearer '+session.access_token);x.setRequestHeader('apikey',SB_KEY);
+    x.setRequestHeader('Content-Type',mime);x.setRequestHeader('x-upsert','false');
+    x.upload.onprogress=e=>{if(e.lengthComputable&&onP)onP(Math.round(e.loaded/e.total*100));};
+    x.onload=()=>{if(x.status>=200&&x.status<300)res();else{let m='Upload failed';try{m=JSON.parse(x.responseText).message||m;}catch(e){}rej(new Error(m));}};
+    x.onerror=()=>rej(new Error('Connection problem. Check your internet and try again.'));
+    x.send(file);});
+}
+async function signedMany(paths){
+  const need=paths.filter(p=>p&&!sgn[p]);
+  if(need.length){const {data}=await sb.storage.from('chat-media').createSignedUrls(need,21600);
+    (data||[]).forEach(x=>{if(x.signedUrl&&x.path)sgn[x.path]=x.signedUrl;});}
+}
+const fmtSize=b=>b<1024?b+' B':b<1048576?(b/1024).toFixed(0)+' KB':b<1073741824?(b/1048576).toFixed(1)+' MB':(b/1073741824).toFixed(2)+' GB';
+const dlLog=()=>{try{return JSON.parse(localStorage.getItem('cv_dl')||'[]');}catch(e){return [];}};
+async function downloadMedia(m){
+  try{
+    await signedMany([m.media_url]);const u=sgn[m.media_url];if(!u)throw new Error('File not available');
+    const r=await fetch(u);if(!r.ok)throw new Error('Download failed');
+    const b=await r.blob(),a=document.createElement('a');
+    const name=(m.body&&m.media_type==='document')?m.body:(m.media_type||'file')+'-'+m.media_url.split('/').pop();
+    a.href=URL.createObjectURL(b);a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},2000);
+    const l=dlLog();l.unshift({name,type:m.media_type,at:Date.now(),size:b.size});
+    try{localStorage.setItem('cv_dl',JSON.stringify(l.slice(0,50)));}catch(e){}
+    toast('Downloaded '+name);
+  }catch(e){alert(e.message);}
+}
+async function deleteMedia(m,after){
+  if(!await askYes('Delete this file for everyone? This cannot be undone.'))return;
+  await sb.storage.from('chat-media').remove([m.media_url]);
+  const {error}=await sb.from('messages').update({deleted_at:new Date().toISOString(),body:'',media_url:null,media_type:null}).eq('id',m.id);
+  if(error){alert(error.message);return;}
+  toast('File deleted');if(after)after();
+}
+async function previewMedia(m,after){
+  await signedMany([m.media_url]);const u=sgn[m.media_url];
+  if(!u){alert('File not available');return;}
+  let body;
+  if(m.media_type==='image')body=el('img',{src:u,alt:'',class:'pvm'});
+  else if(m.media_type==='video')body=el('video',{src:u,controls:true,autoplay:true,class:'pvm'});
+  else if(m.media_type==='voice')body=el('audio',{src:u,controls:true,autoplay:true});
+  else body=el('div',{class:'txt'},'📄 '+(m.body||'Document'));
+  const ov=el('div',{class:'sv'},el('div',{class:'svh'},el('span',{},(m.body&&m.media_type==='document'?m.body:(m.media_type||'file'))+' · '+new Date(m.created_at).toLocaleDateString()),
+    el('button',{onclick:()=>ov.remove()},'✕')),el('div',{class:'svb'},body),
+    el('div',{class:'svf'},el('button',{onclick:()=>downloadMedia(m)},'⬇ Download'),
+      m.media_type==='document'?el('a',{href:u,target:'_blank',rel:'noopener',style:'color:#fff'},'Open'):'',
+      m.sender_id===me.id?el('button',{onclick:async()=>{ov.remove();await deleteMedia(m,after);}},'🗑 Delete'):el('span',{})));
+  document.body.append(ov);
+}
+async function storageUsage(){
+  let total=0,count=0;const by={};
+  for(let off=0;off<10000;off+=1000){
+    const {data,error}=await sb.storage.from('chat-media').list(me.id,{limit:1000,offset:off});
+    if(error||!data||!data.length)break;
+    data.forEach(o=>{const sz=(o.metadata&&o.metadata.size)||0;total+=sz;count++;
+      const t=((o.metadata&&o.metadata.mimetype)||'other').split('/')[0];by[t]=(by[t]||0)+sz;});
+    if(data.length<1000)break;
+  }
+  return {total,count,by};
+}
+async function mediaView(cid){
+  stopChan();
+  let tab='image',mine=false,before=null;
+  const box=el('div',{class:'list'}),chips=el('div',{class:'chips'});
+  $app.replaceChildren(el('header',{},el('button',{onclick:()=>cid?openConv(cid):homeView()},'←'),el('h1',{},cid?'Media, links and files':'Files & Media')),chips,box);
+  const TABS=[['image','🖼 Photos'],['video','🎥 Videos'],['document','📄 Files'],['voice','🎤 Voice'],['links','🔗 Links'],['dl','⬇ Downloads'],['stor','💾 Storage']];
+  const drawChips=()=>chips.replaceChildren(...TABS.map(([k,l])=>el('button',{class:'chip'+(k===tab?' on':''),onclick:()=>{tab=k;before=null;drawChips();load(true);}},l)),
+    ...(['image','video','document','voice'].includes(tab)?[el('button',{class:'chip'+(mine?' on':''),onclick:()=>{mine=!mine;before=null;drawChips();load(true);}},'Only mine')]:[]));
+  let hid=null;
+  const load=async reset=>{
+    if(reset)box.replaceChildren(skel(4));
+    try{
+      if(tab==='dl'){const l=dlLog();
+        box.replaceChildren(el('div',{class:'sub',style:'padding:10px 14px'},'Files you downloaded on this device.'),
+          ...(l.length?l.map(x=>el('div',{class:'row'},el('div',{class:'av'},'⬇'),el('div',{style:'flex:1;min-width:0'},el('div',{class:'cn'},x.name),el('div',{class:'sub'},fmtSize(x.size||0)+' · '+new Date(x.at).toLocaleString())))):[el('div',{class:'empty'},'No downloads yet.')]),
+          l.length?el('div',{class:'row'},mbtn('Clear history',()=>{try{localStorage.removeItem('cv_dl');}catch(e){}load(true);},'r')):'');return;}
+      if(tab==='stor'){const u=await storageUsage();
+        box.replaceChildren(el('div',{class:'card'},el('h2',{},fmtSize(u.total)),el('div',{class:'sub'},u.count+' file'+(u.count===1?'':'s')+' uploaded by you'),
+          ...Object.entries(u.by).map(([k,v])=>el('div',{class:'row0',style:'margin-top:8px'},el('span',{style:'flex:1;text-transform:capitalize'},k),el('b',{},fmtSize(v)))),
+          el('div',{class:'sub',style:'margin-top:10px'},'Single file limit: 25 MB. Open Photos, Videos or Files and use “Only mine” to delete files you no longer need.')));return;}
+      if(!hid){const {data}=await sb.from('message_hides').select('message_id').eq('user_id',me.id).limit(5000);hid=new Set((data||[]).map(x=>x.message_id));}
+      let q=sb.from('messages').select('id,conversation_id,sender_id,body,media_url,media_type,created_at').is('deleted_at',null).order('created_at',{ascending:false}).limit(48);
+      if(tab==='links')q=q.is('media_url',null).ilike('body','%http%');else q=q.eq('media_type',tab).not('media_url','is',null);
+      if(cid)q=q.eq('conversation_id',cid);if(mine)q=q.eq('sender_id',me.id);if(before)q=q.lt('created_at',before);
+      const {data,error}=await q;if(error)throw error;
+      const rows=data.filter(m=>!hid.has(m.id));before=data.length?data[data.length-1].created_at:before;
+      if(reset)box.replaceChildren();
+      if(!rows.length&&reset){box.append(el('div',{class:'empty'},'Nothing here yet.'));return;}
+      if(tab==='image'||tab==='video'){
+        await signedMany(rows.map(m=>m.media_url));
+        let grid=box.querySelector('.mgrid');if(!grid){grid=el('div',{class:'mgrid'});box.append(grid);}
+        rows.forEach(m=>{const u=sgn[m.media_url];
+          grid.append(el('div',{class:'mt',onclick:()=>previewMedia(m,()=>load(true))},
+            tab==='image'?el('img',{src:u,loading:'lazy',alt:''}):el('video',{src:u+'#t=0.1',preload:'metadata',muted:true}),
+            tab==='video'?el('span',{class:'pl'},'▶'):''));});
+      }else if(tab==='links'){
+        rows.forEach(m=>{(String(m.body).match(/https?:\/\/[^\s]+/g)||[]).slice(0,3).forEach(u=>
+          box.append(el('div',{class:'row',onclick:()=>window.open(u,'_blank','noopener')},el('div',{class:'av'},'🔗'),
+            el('div',{style:'flex:1;min-width:0'},el('div',{class:'cn'},u),el('div',{class:'sub'},new Date(m.created_at).toLocaleDateString())))));});
+      }else{
+        rows.forEach(m=>box.append(el('div',{class:'row',onclick:()=>previewMedia(m,()=>load(true))},el('div',{class:'av'},tab==='voice'?'🎤':'📄'),
+          el('div',{style:'flex:1;min-width:0'},el('div',{class:'cn'},tab==='voice'?'Voice message':(m.body||'Document')),
+            el('div',{class:'sub'},new Date(m.created_at).toLocaleString()+(m.sender_id===me.id?' · you':''))))));
+      }
+      box.querySelectorAll('.morebtn').forEach(x=>x.remove());
+      if(data.length===48)box.append(el('button',{class:'more morebtn',onclick:()=>load(false)},'Load more'));
+    }catch(e){box.replaceChildren(el('div',{class:'empty'},friendly(e.message),el('div',{style:'margin-top:10px'},mbtn('Retry',()=>load(true)))));}
+  };
+  drawChips();load(true);
+}
+
+/* ---------- ADVANCED GROUPS (step 4) ---------- */
+let myGroupRole=null;
+const SLOW=[[0,'Off'],[10,'10 seconds'],[30,'30 seconds'],[60,'1 minute'],[300,'5 minutes']];
+const groupLink=code=>location.origin+location.pathname+'#g='+code;
+async function joinGroupLink(code){
+  const {data,error}=await sb.rpc('join_group_by_code',{code});
+  if(error){alert(error.message);return;}
+  if(data.status==='pending'){alert('Request sent. The group admins need to approve it.');return;}
+  refreshListsSoon();openConv(data.conversation_id);
+}
+async function qrDialog(title,text){
+  const qb=el('div',{class:'qrbox'},el('div',{class:'sub'},'Loading…'));
+  openDlg(close=>el('div',{class:'dlg',style:'text-align:center'},el('h3',{},title),qb,
+    el('div',{class:'sub',style:'margin-top:8px;word-break:break-all'},text),
+    el('div',{class:'db'},el('button',{class:'ok',onclick:()=>close(true)},'Close'))));
+  try{await loadQR();const q=qrcode(0,'M');q.addData(text);q.make();qb.innerHTML=q.createSvgTag({cellSize:6,margin:0,scalable:true});}
+  catch(e){qb.replaceChildren(el('div',{class:'sub'},'QR code could not load. Use the link instead.'));}
+}
+function linkButtons(link,title){
+  return el('div',{},
+    mbtn('Copy',()=>{try{navigator.clipboard.writeText(link);toast('Link copied');}catch(e){askText('Copy this link',link);}}),
+    mbtn('Share',async()=>{if(navigator.share){try{await navigator.share({title:'CHATVERSE',text:'Join '+title+' on CHATVERSE',url:link});}catch(e){}}
+      else{try{await navigator.clipboard.writeText(link);toast('Link copied');}catch(e){askText('Copy this link',link);}}}),
+    mbtn('QR code',()=>qrDialog(title,link)));
+}
+const actLine=a=>{
+  const A=(a.actor&&a.actor.display_name)||'Someone',T=(a.target&&a.target.display_name)||'Someone';
+  switch(a.action){
+    case 'joined':return T+' joined'+(a.actor&&a.target&&a.actor.display_name!==a.target.display_name?' (added by '+A+')':'');
+    case 'left':return T+' left the group';
+    case 'removed':return A+' removed '+T;
+    case 'role':return A+' made '+T+' '+a.detail;
+    case 'renamed':return A+' renamed the group to “'+a.detail+'”';
+    case 'slow_mode':return A+' set slow mode to '+((SLOW.find(x=>String(x[0])===a.detail)||[0,a.detail])[1]);
+    case 'approval':return A+' turned member approval '+a.detail;
+    case 'admin_only':return A+' turned “only admins can send” '+a.detail;
+    case 'rules':return A+' updated the rules';
+    case 'welcome':return A+' updated the welcome message';
+    case 'link_reset':return A+' reset the invite links';
+    case 'temp_link':return A+' created a temporary invite link';
+    case 'owner':return A+' made '+T+' the owner';
+    case 'message_removed':return A+' removed a message by '+T;
+    default:return A+' '+a.action;}
+};
+async function groupActivity(cid,gid,title){
+  const box=el('div',{class:'list'},skel(5));
+  $app.replaceChildren(el('header',{},el('button',{onclick:()=>groupInfo(cid,gid,title)},'←'),el('h1',{},'Activity history')),box);
+  const {data,error}=await sb.from('group_activity')
+    .select('action,detail,created_at,actor:profiles!group_activity_actor_id_fkey(display_name),target:profiles!group_activity_target_id_fkey(display_name)')
+    .eq('group_id',gid).order('created_at',{ascending:false}).limit(100);
+  if(error){box.replaceChildren(el('div',{class:'empty'},friendly(error.message)));return;}
+  box.replaceChildren(...(data.length?data.map(a=>el('div',{class:'row'},el('div',{class:'av'},'📜'),
+    el('div',{style:'flex:1;min-width:0'},el('div',{},actLine(a)),el('div',{class:'sub'},new Date(a.created_at).toLocaleString())))):[el('div',{class:'empty'},'No activity yet.')]));
+}
+async function groupInfo(cid,gid,title){
+  const box=el('div',{class:'list'},skel());
+  $app.replaceChildren(el('header',{},el('button',{onclick:()=>chatView(cid,title)},'←'),el('h1',{},'Group info')),box);
+  const [{data:g},{data:mem},{data:reqs}]=await Promise.all([
+    sb.from('groups').select('name,description,admin_only_messaging,is_announcement,avatar_url,rules,welcome_message,slow_mode_seconds,join_approval,invite_code,created_by').eq('id',gid).single(),
+    sb.from('group_members').select('user_id,role,profiles(display_name,username,avatar_url)').eq('group_id',gid),
+    sb.from('group_join_requests').select('user_id,profiles(display_name,username,avatar_url)').eq('group_id',gid)]);
+  if(!g){box.replaceChildren(el('div',{class:'empty'},'Not available'));return;}
+  const my=(mem||[]).find(m=>m.user_id===me.id)||{},isAd=my.role==='admin',isMod=isAd||my.role==='moderator',isOwner=g.created_by===me.id;
+  const again=n=>groupInfo(cid,gid,n||title);
+  const upd=async(patch,msg)=>{const {error}=await sb.from('groups').update(patch).eq('id',gid);if(error)alert(error.message);else{if(msg)toast(msg);again(patch.name);}};
+  const owner=(mem||[]).find(m=>m.user_id===g.created_by);
+  const row=(l,sub,btn)=>el('div',{class:'row'},el('div',{style:'flex:1;min-width:0'},el('div',{},l),sub?el('div',{class:'sub'},sub):''),btn);
+  const P=[el('div',{class:'card'},avEl(g.name,g.avatar_url,'big'),el('h2',{style:'margin-top:8px'},g.name),
+    el('div',{class:'sub'},g.description||'No description'),
+    owner?el('div',{class:'sub',style:'margin-top:4px'},'👑 Owner: '+(owner.profiles?owner.profiles.display_name:'')):'',
+    isAd?el('div',{style:'margin-top:8px'},
+      mbtn('Change photo',()=>pickImage(3,async f=>{const u=await uploadPublic(f,'group');if(!u)return;upd({avatar_url:u});})),
+      mbtn('Edit',async()=>{const n=((await askText('Group name',g.name))||'').trim();if(n.length<2)return;
+        const d=((await askText('Description',g.description||'',{multiline:true}))||'').trim()||null;upd({name:n,description:d});})):'')];
+  if(g.rules)P.push(el('div',{class:'card'},el('b',{},'📜 Group rules'),el('p',{style:'margin-top:6px;white-space:pre-wrap'},g.rules)));
+  if(isAd){
+    P.push(el('div',{class:'sec'},el('span',{},'Group settings')));
+    if(!g.is_announcement)P.push(row('Only admins can send messages',g.admin_only_messaging?'On':'Off',mbtn('Change',()=>upd({admin_only_messaging:!g.admin_only_messaging}))));
+    P.push(row('Slow mode',(SLOW.find(x=>x[0]===g.slow_mode_seconds)||SLOW[0])[1]+' · members wait between messages',
+        mbtn('Change',()=>menu(SLOW.map(([v,l])=>[(g.slow_mode_seconds===v?'✓ ':'')+l,()=>upd({slow_mode_seconds:v},'Slow mode: '+l)])))),
+      row('Approve new members',g.join_approval?'On: admins approve requests from invite links':'Off: anyone with the link joins',
+        mbtn('Change',()=>upd({join_approval:!g.join_approval}))),
+      row('Rules',g.rules?g.rules.slice(0,60):'Not set',mbtn('Edit',async()=>{const v=await askText('Group rules',g.rules||'',{multiline:true,max:1000});if(v!==null)upd({rules:v.trim()||null},'Rules saved');})),
+      row('Welcome message',g.welcome_message?g.welcome_message.slice(0,60):'Not set',mbtn('Edit',async()=>{const v=await askText('Welcome message',g.welcome_message||'',{multiline:true,max:300});if(v!==null)upd({welcome_message:v.trim()||null},'Welcome message saved');})));
+    P.push(el('div',{class:'sec'},el('span',{},'Invite links')),
+      el('div',{class:'card'},el('div',{class:'sub',style:'word-break:break-all;margin-bottom:6px'},groupLink(g.invite_code)),linkButtons(groupLink(g.invite_code),g.name),
+        el('div',{style:'margin-top:8px'},
+          mbtn('＋ Temporary link',()=>menu([['1 hour',1],['24 hours',24],['7 days',168]].map(([l,h])=>['Expires in '+l,()=>menu([['1 person',1],['10 people',10],['Unlimited',0]].map(([ul,u])=>['Can be used by '+ul,async()=>{
+            const {data:c,error}=await sb.rpc('create_group_invite',{p_conversation:cid,p_hours:h,p_max_uses:u});
+            if(error){alert(error.message);return;}
+            const link=groupLink(c);try{navigator.clipboard.writeText(link);}catch(e){}toast('Temporary link copied');qrDialog('Temporary link ('+l+')',link);}]))])),'r'),
+          mbtn('Reset all links',async()=>{if(!await askYes('Reset all invite links? Old links will stop working.',{ok:'Reset',danger:true}))return;
+            const {error}=await sb.rpc('reset_group_links',{p_conversation:cid});if(error)alert(error.message);else{toast('Links reset');again();}},'r'))));
+    if(reqs&&reqs.length)P.push(el('div',{class:'sec'},el('span',{},'Join requests ('+reqs.length+')')),
+      ...reqs.map(r=>el('div',{class:'row'},avEl(r.profiles&&r.profiles.display_name,r.profiles&&r.profiles.avatar_url),
+        el('div',{style:'flex:1;min-width:0'},el('div',{},r.profiles?r.profiles.display_name:'User'),el('div',{class:'sub'},'@'+(r.profiles?r.profiles.username:''))),
+        mbtn('Accept',async()=>{const {error}=await sb.rpc('respond_group_request',{p_conversation:cid,p_user:r.user_id,p_accept:true});if(error)alert(error.message);again();}),
+        mbtn('Decline',async()=>{await sb.rpc('respond_group_request',{p_conversation:cid,p_user:r.user_id,p_accept:false});again();},'r'))));
+  }
+  const q=el('input',{placeholder:'Search members'}),list=el('div',{});
+  const drawMem=()=>{const t=q.value.trim().toLowerCase();
+    list.replaceChildren(...(mem||[]).filter(m=>!t||((m.profiles&&m.profiles.display_name||'')+(m.profiles&&m.profiles.username||'')).toLowerCase().includes(t))
+      .sort((a,b)=>(a.user_id===g.created_by?-1:0)-(b.user_id===g.created_by?-1:0)||(a.role==='admin'?-1:1)-(b.role==='admin'?-1:1))
+      .map(m=>el('div',{class:'row'},avEl(m.profiles&&m.profiles.display_name,m.profiles&&m.profiles.avatar_url),
+        el('div',{style:'flex:1;min-width:0'},el('div',{class:'cn'},(m.user_id===g.created_by?'👑 ':'')+(m.profiles?m.profiles.display_name:'User')+(m.user_id===me.id?' (You)':'')),
+          el('div',{class:'sub'},'@'+(m.profiles?m.profiles.username:'')+' · '+m.role)),
+        m.user_id===me.id?'':el('span',{},
+          isAd?mbtn('Role',()=>menu([['Admin','admin'],['Moderator','moderator'],['Member','member']].map(([l,r])=>[(m.role===r?'✓ ':'')+l,async()=>{
+            const {error}=await sb.from('group_members').update({role:r}).match({group_id:gid,user_id:m.user_id});if(error)alert(error.message);again();}]))):'',
+          isOwner?mbtn('Make owner',async()=>{if(!await askYes('Make '+(m.profiles?m.profiles.display_name:'this person')+' the owner of this group? You will stay an admin.',{ok:'Transfer',danger:false}))return;
+            const {error}=await sb.rpc('transfer_group_ownership',{p_conversation:cid,p_user:m.user_id});if(error)alert(error.message);else{toast('Ownership transferred');again();}}):'',
+          (isMod&&(isAd||m.role==='member'))?mbtn('Remove',async()=>{if(!await askYes('Remove this member?'))return;
+            const {error}=await sb.rpc('remove_group_member',{p_conversation:cid,p_user:m.user_id});if(error)alert(error.message);again();},'r'):''))));};
+  q.oninput=drawMem;drawMem();
+  P.push(el('div',{class:'sec'},el('span',{},'Members ('+(mem||[]).length+')')),el('div',{class:'search'},q),list,
+    el('div',{class:'row'},mbtn('📜 Activity history',()=>groupActivity(cid,gid,title))),
+    el('div',{class:'row'},mbtn('Leave group',()=>leaveGroup(cid),'r'),
+      isOwner?mbtn('Delete group',async()=>{if(!await askYes('Delete this group for everyone?'))return;
+        const {error}=await sb.rpc('delete_group',{p_conversation:cid});if(error)alert(error.message);else homeView();},'r'):''));
+  box.replaceChildren(...P);
+}
+
 /* ---------- BOOT ---------- */
 sb.auth.onAuthStateChange((ev,session)=>{
   if(session){const first=!me;me=session.user;if(first||ev==='SIGNED_IN'){document.body.classList.add('in');buildShell();setTimeout(()=>{listenNotifs();dashView();checkJoinLink();sessionCheck();},0);}}
