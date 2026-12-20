@@ -234,6 +234,7 @@ textarea{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px
 .cinfo{padding:46px 14px 8px}.cinfo h2{display:flex;align-items:center}
 .cstats{display:flex;gap:24px;margin:10px 0}.cstats .st{display:flex;flex-direction:column}.cstats .st b{font-size:20px}.cstats .st span{font-size:12px;color:var(--mut)}
 .vb{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--g);color:#04210f;font-size:12px;font-weight:900;margin-left:6px;flex:none}
+.tg{padding:6px 0;cursor:pointer}
 </style>
 </head>
 <body>
@@ -496,11 +497,13 @@ async function groupInfo(cid,gid,title){
   const box=el('div',{class:'list'},skel());
   $app.replaceChildren(el('header',{},el('button',{onclick:()=>chatView(cid,title)},'←'),el('h1',{},'Group info')),box);
   const [{data:g},{data:mem}]=await Promise.all([
-    sb.from('groups').select('name,description,admin_only_messaging,is_announcement').eq('id',gid).single(),
+    sb.from('groups').select('name,description,admin_only_messaging,is_announcement,avatar_url').eq('id',gid).single(),
     sb.from('group_members').select('user_id,role,profiles(display_name,username,avatar_url)').eq('group_id',gid)]);
   if(!g){box.replaceChildren(el('div',{class:'empty'},'Not available'));return;}
   const my=(mem||[]).find(m=>m.user_id===me.id)||{},isAd=my.role==='admin',again=n=>groupInfo(cid,gid,n||title);
-  const P=[el('div',{class:'card'},el('h2',{},g.name),el('div',{class:'sub'},g.description||'No description'),
+  const P=[el('div',{class:'card'},avEl(g.name,g.avatar_url,'big'),el('h2',{style:'margin-top:8px'},g.name),el('div',{class:'sub'},g.description||'No description'),
+    isAd?mbtn('Change photo',()=>pickImage(3,async f=>{const u=await uploadPublic(f,'group');if(!u)return;
+      const {error}=await sb.from('groups').update({avatar_url:u}).eq('id',gid);if(error)alert(error.message);else again();})):'',
     isAd?mbtn('Edit',async()=>{const n=(prompt('Group name',g.name)||'').trim();if(n.length<2)return;
       const d=(prompt('Description',g.description||'')||'').trim()||null;
       await sb.from('groups').update({name:n,description:d}).eq('id',gid);again(n);}):'')];
@@ -578,12 +581,13 @@ async function chatView(cid,title){
   $app.replaceChildren(el('header',{},el('button',{onclick:()=>homeView()},'←'),el('h1',{},title)),skel(7));
   if(myProf)names[me.id]=myProf.display_name;
   const [{data:grp},{data:mm},{data:o},first]=await Promise.all([
-    sb.from('groups').select('id').eq('conversation_id',cid).maybeSingle(),
+    sb.from('groups').select('id,avatar_url').eq('conversation_id',cid).maybeSingle(),
     sb.from('conversation_members').select('muted').match({conversation_id:cid,user_id:me.id}).maybeSingle(),
     sb.from('conversation_members').select('user_id,profiles(avatar_url)').eq('conversation_id',cid).neq('user_id',me.id).limit(1).maybeSingle(),
     sb.from('messages').select('*').eq('conversation_id',cid).order('created_at',{ascending:false}).limit(50)]);
   isGroup=!!grp;let muted=!!(mm&&mm.muted),otherId=null,otherAv=null;
   if(!isGroup&&o){otherId=o.user_id;otherAv=o.profiles?o.profiles.avatar_url:null;}
+  if(isGroup)otherAv=grp.avatar_url;
   const psEl=el('div',{class:'ps'});
   const box=boxEl=el('div',{id:'msgs'},skel());
   pinBar=el('div',{class:'pinbar hide'});rbar=el('div',{class:'rbar hide'});
@@ -909,16 +913,33 @@ async function settingsView(){
   const blk=el('div',{},el('div',{class:'sub'},'Loading...'));
   const stor=el('div',{class:'sub'},'Not available');
   if(navigator.storage&&navigator.storage.estimate)navigator.storage.estimate().then(e=>{stor.textContent='App is using '+((e.usage||0)/1048576).toFixed(1)+' MB of '+((e.quota||0)/1048576).toFixed(0)+' MB on this device';});
+  const US=[['notify_messages','Messages','New messages in private chats'],['notify_groups','Group messages','New messages in your groups'],
+    ['notify_communities','Communities','Join requests and community updates'],['notify_social','Posts and friends','Likes, comments, replies and friend requests']];
+  const tgl=[];
+  const tRows=US.map(([k,l,d])=>{
+    const cb=el('input',{type:'checkbox',checked:true,style:'width:auto'});
+    cb.onchange=async()=>{const {error}=await sb.from('user_settings').upsert({user_id:me.id,[k]:cb.checked},{onConflict:'user_id'});
+      if(error){alert(error.message);cb.checked=!cb.checked;}};
+    tgl.push([k,cb]);
+    return el('label',{class:'row0 tg'},el('div',{style:'flex:1'},el('div',{},l),el('div',{class:'sub'},d)),cb);});
+  sb.from('user_settings').select('*').eq('user_id',me.id).maybeSingle().then(({data})=>{if(data)tgl.forEach(([k,cb])=>cb.checked=data[k]!==false);});
+  const snd=el('input',{type:'checkbox',style:'width:auto'});
+  try{snd.checked=localStorage.getItem('cv_sound')!=='0';}catch(e){snd.checked=true;}
+  snd.onchange=()=>{try{localStorage.setItem('cv_sound',snd.checked?'1':'0');}catch(e){}};
+  const acc=el('select',{onchange:()=>{try{localStorage.setItem('cv_accent',acc.value);}catch(e){}applyTheme();}},
+    Object.keys(ACC).map(k=>el('option',{value:k},ACC[k][2])));
+  try{acc.value=localStorage.getItem('cv_accent')||'green';}catch(e){}
   $app.replaceChildren(el('header',{},el('button',{onclick:homeView},'←'),el('h1',{},'Settings')),
     el('div',{class:'list'},
       el('div',{class:'card'},el('div',{class:'row0'},av,mbtn('Change photo',()=>fi.click()),fi,mbtn('Change cover',()=>pickImage(3,async f=>{const u=await uploadPublic(f,'cover');if(!u)return;const {error}=await sb.from('profiles').update({cover_url:u}).eq('id',me.id);if(error)alert(error.message);else toast('Cover updated');}))),dn,bio,ab,
         mbtn('Save profile',async()=>{const {error}=await sb.from('profiles').update({display_name:dn.value.trim()||p.username,bio:bio.value.trim()||null,about:ab.value.trim()||null}).eq('id',me.id);
           note.textContent=error?error.message:'Saved ✓';}),note),
       p.role==='super_admin'?el('div',{class:'card'},mbtn('🛡 Admin dashboard',adminView)):'',el('div',{class:'sec'},el('span',{},'Privacy')),el('div',{class:'card'},el('div',{class:'sub'},'Who can see my last seen and online status'),lsp),
-      el('div',{class:'card'},mbtn('📲 Install app',installApp)),el('div',{class:'sec'},el('span',{},'Appearance')),el('div',{class:'card'},theme),
+      el('div',{class:'card'},mbtn('📲 Install app',installApp)),el('div',{class:'sec'},el('span',{},'Appearance')),el('div',{class:'card'},el('div',{class:'sub'},'Theme'),theme,el('div',{class:'sub',style:'margin-top:8px'},'Accent colour'),acc),
       el('div',{class:'sec'},el('span',{},'Notifications')),
+      el('div',{class:'card'},...tRows,el('label',{class:'row0 tg'},el('div',{style:'flex:1'},el('div',{},'In-app sound'),el('div',{class:'sub'},'Play a tone when a message arrives')),snd)),
       el('div',{class:'card'},mbtn('Turn on push notifications',()=>enablePush()),
-        el('div',{class:'sub'},'Get alerts for new messages even when the app is closed. Turn this on once per device.')),
+        el('div',{class:'sub'},'Get alerts even when the app is closed. Turn this on once per device. Chat mute is in each chat’s ⋮ menu.')),
       el('div',{class:'sec'},el('span',{},'Blocked users')),el('div',{class:'card'},blk),
       el('div',{class:'sec'},el('span',{},'Storage')),el('div',{class:'card'},stor),
       el('div',{class:'card'},mbtn('Terms & Conditions',()=>legalView('terms')),mbtn('Privacy Policy',()=>legalView('privacy'))),
@@ -926,6 +947,8 @@ async function settingsView(){
       el('div',{class:'card'},el('div',{class:'sub'},p.username?'@'+p.username+' · '+me.email:me.email),
         mbtn('Change password',async()=>{const np=prompt('New password (min 6 characters)');if(!np)return;
           const {error}=await sb.auth.updateUser({password:np});alert(error?error.message:'Password changed');}),
+        mbtn('Log out other devices',async()=>{const {error}=await sb.auth.signOut({scope:'others'});alert(error?error.message:'All other devices were logged out');}),
+        el('a',{class:'mb',href:'mailto:'+CONTACT+'?subject='+encodeURIComponent('Delete my CHATVERSE account')+'&body='+encodeURIComponent('Please delete my account: '+me.email)},'Request account deletion'),
         mbtn('Logout',async()=>{await unsubPush();await sb.auth.signOut();},'r'))));
   const {data:bl}=await sb.from('contacts').select('contact_id,profiles!contacts_contact_id_fkey(display_name)').eq('user_id',me.id).eq('is_blocked',true);
   blk.replaceChildren(...((bl&&bl.length)?bl.map(b=>el('div',{class:'row0'},el('span',{style:'flex:1'},b.profiles?.display_name||'User'),
@@ -1162,7 +1185,7 @@ async function unsubPush(){
 /* ---------- SOUND / BADGE ---------- */
 let actx=null;
 function playTone(){
-  try{
+  try{if(localStorage.getItem('cv_sound')==='0')return;
     actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume();
     const t=actx.currentTime;
     [[880,0],[1175,.13]].forEach(([f,d])=>{const o=actx.createOscillator(),g=actx.createGain();
@@ -1220,10 +1243,14 @@ function skel(n){return el('div',{class:'skel'},Array.from({length:n||6},()=>el(
   el('div',{style:'flex:1'},el('i',{class:'skl'}),el('i',{class:'skl s'})))));}
 const ago=ts=>{const s=(Date.now()-new Date(ts))/1000;if(s<60)return 'just now';if(s<3600)return Math.floor(s/60)+'m ago';
   if(s<86400)return Math.floor(s/3600)+'h ago';return Math.floor(s/86400)+'d ago';};
+const ACC={green:['#00E65A','#00B84A','Neon green'],emerald:['#10b981','#059669','Emerald'],blue:['#3b9bff','#1d6fd6','Ocean blue'],
+  purple:['#a78bfa','#7c5ce0','Violet'],orange:['#ff9f43','#e8780f','Sunset orange']};
 function applyTheme(){
-  let t='dark';try{t=localStorage.getItem('cv_theme')||'dark';}catch(e){}
+  let t='dark',ac='green';try{t=localStorage.getItem('cv_theme')||'dark';ac=localStorage.getItem('cv_accent')||'green';}catch(e){}
   if(t==='auto')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';
   document.documentElement.dataset.theme=t;
+  const a=ACC[ac]||ACC.green,r=document.documentElement.style;
+  r.setProperty('--g',t==='light'?a[1]:a[0]);r.setProperty('--g2',a[1]);
   const m=document.querySelector('meta[name=theme-color]');if(m)m.content=t==='light'?'#F2F5F7':'#080D12';
 }
 applyTheme();
@@ -1286,7 +1313,7 @@ function getConvModel(force){
   convPromise=(async()=>{
     try{
       const {data,error}=await sb.from('conversation_members')
-        .select('conversation_id,last_read_at,muted,conversations(id,type,last_message_at,groups(name))').eq('user_id',me.id);
+        .select('conversation_id,last_read_at,muted,conversations(id,type,last_message_at,groups(name,avatar_url))').eq('user_id',me.id);
       if(error)throw error;
       if(!data.length){convModel=[];convErr=null;return convModel;}
       const ids=data.map(d=>d.conversation_id);
@@ -1302,7 +1329,7 @@ function getConvModel(force){
       const pv=m=>!m?'No messages yet':m.deleted_at?'🚫 Message deleted':((m.sender_id===me.id?'You: ':'')+(m.body||({image:'📷 Photo',video:'🎥 Video',voice:'🎤 Voice message'}[m.media_type]||'📄 Document')));
       data.sort((a,b)=>new Date(b.conversations.last_message_at)-new Date(a.conversations.last_message_at));
       convModel=data.map(d=>{const c=d.conversations,w=who[c.id]||{},g=c.type==='group';
-        return {id:c.id,g,nm:g?(c.groups?.name||'Group'):(w.display_name||'Chat'),av:g?null:w.avatar_url,pv:pv(prev[c.id]),time:c.last_message_at,cnt:cnt[c.id]||0,muted:d.muted};});
+        return {id:c.id,g,nm:g?(c.groups?.name||'Group'):(w.display_name||'Chat'),av:g?((c.groups&&c.groups.avatar_url)||null):w.avatar_url,pv:pv(prev[c.id]),time:c.last_message_at,cnt:cnt[c.id]||0,muted:d.muted};});
       convErr=null;return convModel;
     }catch(e){convErr=e.message;return null;}
     finally{convPromise=null;}
