@@ -215,6 +215,19 @@ body.in #app{max-width:none}
   #sidechats .row{padding:8px 6px;border:0}#sidechats .sub.pv{display:none}
   .ver{display:block;padding:8px;font-size:12px;color:var(--mut)}
 }
+/* feed */
+textarea{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--card2);color:var(--tx);font:inherit;resize:none}
+.composer{margin:0 12px 10px;padding:12px;background:var(--card);border:1px solid var(--line);border-radius:16px}
+.crow{display:flex;gap:10px;align-items:flex-start}.crow2{display:flex;gap:6px;align-items:center;margin-top:8px;flex-wrap:wrap}
+.pbtn{width:auto;margin-left:auto;padding:8px 20px}
+.post{margin:0 12px 10px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px}
+.ph{display:flex;gap:10px;align-items:center}
+.pbody{margin:10px 0;white-space:pre-wrap;word-break:break-word;line-height:1.45}
+.pm{width:100%;max-height:420px;object-fit:cover;border-radius:12px;display:block;margin-bottom:8px;background:var(--card2)}
+.pact{display:flex;gap:6px;border-top:1px solid var(--line);padding-top:8px}
+.pa{background:none;border:0;color:var(--mut);padding:6px 10px;border-radius:10px;font-size:14px}
+.pa.on{color:#ff5d73}.pa:active{background:var(--card2)}
+.cm{display:flex;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line)}.cm.rp{padding-left:46px}
 </style>
 </head>
 <body>
@@ -645,7 +658,8 @@ async function chatView(cid,title){
 
 /* ---------- COMMUNITIES ---------- */
 const linkOf=code=>location.origin+location.pathname+'#join='+code;
-function checkJoinLink(){const o=location.hash.match(/^#open=([\w-]+)/);if(o){history.replaceState(null,'',location.pathname);openConv(o[1]);return;}
+function checkJoinLink(){const pp=location.hash.match(/^#post=([\w-]+)/);if(pp){history.replaceState(null,'',location.pathname);postView(pp[1]);return;}
+  const o=location.hash.match(/^#open=([\w-]+)/);if(o){history.replaceState(null,'',location.pathname);openConv(o[1]);return;}
   const m=location.hash.match(/^#join=(\w+)/);if(m){history.replaceState(null,'',location.pathname);joinByCode(m[1]);}}
 async function joinByCode(code){
   code=(code||'').trim();if(code.includes('join='))code=code.split('join=')[1];if(!code)return;
@@ -718,6 +732,11 @@ async function commView(id){
     el('div',{style:'flex:1'},el('div',{},g.name),el('div',{class:'sub'},g.is_announcement?'Announcements':'Group')),
     inConv.has(g.conversation_id)?'':el('span',{class:'badge'},'Join'))));
   if(!(grps||[]).length)P.push(el('div',{class:'empty'},'No groups yet'));
+  if(my.role&&my.status==='active'){
+    const fb=el('div',{});
+    P.push(sec('Posts'),composer(id,()=>feedList(fb,{community:id})),fb);
+    feedList(fb,{community:id,empty:'No posts in this community yet.'});
+  }
   const act=(mem||[]).filter(m=>m.status==='active');
   P.push(sec('Members ('+act.length+')'),...act.map(m=>el('div',{class:'row'},
     el('div',{class:'av'},ini(m.profiles?.display_name)),
@@ -772,7 +791,7 @@ function listenNotifs(){
       const n=p.new;setTimeout(refreshBadge,1500);refreshListsSoon();if(n.type==='message')sb.rpc('mark_delivered_all');
       if(n.type==='message'&&curConv&&n.data?.conversation_id===curConv)return;
       playTone();toast((n.type==='message'?'💬 ':'🔔 ')+n.title+(n.body?': '+n.body:''),()=>{
-        if(n.data&&n.data.conversation_id)openConv(n.data.conversation_id);
+        if(n.data&&n.data.post_id)postView(n.data.post_id);else if(n.data&&n.data.conversation_id)openConv(n.data.conversation_id);
         else if(n.data&&n.data.community_id)commView(n.data.community_id);else if(n.type==='friend_request'||n.type==='friend_accept')friendsView();else notifView();});
       try{if(navigator.vibrate)navigator.vibrate(150);}catch(e){}
       try{if('Notification' in window&&Notification.permission==='granted'&&document.hidden&&navigator.serviceWorker)navigator.serviceWorker.ready.then(r=>r.showNotification(n.title,{body:n.body||'',icon:'icon-192.png',badge:'icon-192.png'}));}catch(e){}
@@ -864,7 +883,7 @@ async function notifView(){
   if(!data.length){box.replaceChildren(el('div',{class:'empty'},'No notifications yet'));return;}
   box.replaceChildren(...data.map(n=>el('div',{class:'row',style:n.is_read?'opacity:.6':'',onclick:async()=>{
     await sb.from('notifications').update({is_read:true}).eq('id',n.id);
-    if(n.data?.community_id)commView(n.data.community_id);else if(n.data?.conversation_id)openConv(n.data.conversation_id);else if(n.type==='friend_request'||n.type==='friend_accept')friendsView();else notifView();}},
+    if(n.data?.post_id)postView(n.data.post_id);else if(n.data?.community_id)commView(n.data.community_id);else if(n.data?.conversation_id)openConv(n.data.conversation_id);else if(n.type==='friend_request'||n.type==='friend_accept')friendsView();else notifView();}},
     el('div',{class:'av'},'🔔'),el('div',{},el('div',{},n.title),el('div',{class:'sub'},(n.body?n.body+' · ':'')+new Date(n.created_at).toLocaleString())))));
 }
 
@@ -986,6 +1005,8 @@ async function aReports(box){
   if(!data.length){box.replaceChildren(el('div',{class:'empty'},'No open reports 🎉'));return;}
   const ids=data.map(r=>r.target_message).filter(Boolean),msgs={};
   if(ids.length){const {data:m}=await sb.from('messages').select('id,body,media_type').in('id',ids);(m||[]).forEach(x=>msgs[x.id]=x);}
+  const pids=data.map(r=>r.target_post).filter(Boolean),posts={};
+  if(pids.length){const {data:pp}=await sb.from('posts').select('id,body,media_type').in('id',pids);(pp||[]).forEach(x=>posts[x.id]=x);}
   box.replaceChildren(...data.map(r=>{
     const mm=r.target_message?msgs[r.target_message]:null;
     const done=async st=>{await sb.from('reports').update({status:st}).eq('id',r.id);adminView();};
@@ -994,6 +1015,8 @@ async function aReports(box){
       el('div',{class:'sub'},'By '+(r.reporter?.display_name||'—')+' · '+new Date(r.created_at).toLocaleString()),
       el('div',{style:'margin:6px 0'},'“'+r.reason+'”'),
       mm?el('div',{class:'q'},'Message: '+(mm.body||'['+mm.media_type+']')):'',
+      r.target_post&&posts[r.target_post]?el('div',{class:'q'},'Post: '+(posts[r.target_post].body||'['+posts[r.target_post].media_type+']')):'',
+      r.target_post&&posts[r.target_post]?mbtn('Delete post',async()=>{if(!confirm('Delete this post?'))return;await sb.from('posts').delete().eq('id',r.target_post);done('reviewed');},'r'):'',
       r.target_user?mbtn('Suspend user',async()=>{if(!confirm('Suspend '+(r.target?.display_name||'user')+'?'))return;
         const {error}=await sb.from('profiles').update({is_suspended:true}).eq('id',r.target_user);
         if(error)alert(error.message);else done('reviewed');},'r'):'',
@@ -1074,7 +1097,7 @@ const FEATS=[['💬','Private & group chats','Real-time messages with replies, r
   ['📲','Install it','Add CHATVERSE to your home screen like a native app.']];
 const LEGAL={
 privacy:{t:'Privacy Policy',s:[
-['1. What we collect','Account details (email, username, display name; passwords are handled by our authentication provider and are never visible to us). Profile details you add (photo, bio, about). Content you create (messages, photos, videos, files, voice messages, statuses, reactions). Social data (contacts created when you start chats, blocked users, communities and groups you belong to). Activity data (last seen time, notifications). Reports you file or that are filed about you.'],
+['1. What we collect','Account details (email, username, display name; passwords are handled by our authentication provider and are never visible to us). Profile details you add (photo, bio, about). Content you create (messages, posts, comments, photos, videos, files, voice messages, statuses, reactions). Social data (contacts created when you start chats, blocked users, communities and groups you belong to). Activity data (last seen time, notifications). Reports you file or that are filed about you.'],
 ['2. How we use it','To run the service: deliver messages, show communities and statuses, send notifications, keep the platform safe, review reports, and prevent abuse. We do not sell your data and we do not show ads.'],
 ['3. Who can see your data','People in a chat see its messages. Community members see the member list with names and roles. Statuses are shown only to the audience you pick (everyone or contacts). Your display name, username, photo and bio can be found by other signed-in users through search. Platform administrators can see account details, and can read a message only when it has been reported to them.'],
 ['4. Security and encryption','Data is sent over HTTPS and protected by access rules so users can only read what they are allowed to. Messages are NOT end-to-end encrypted: they are stored on our servers (hosted with Supabase). Do not share highly sensitive information such as passwords or card numbers.'],
@@ -1111,7 +1134,7 @@ function landingView(){
     el('div',{class:'foot'},el('a',{href:'#terms'},'Terms'),' · ',el('a',{href:'#privacy'},'Privacy Policy'))));
 }
 const route=()=>{const h=location.hash;
-  if(h==='#privacy'||h==='#terms')legalView(h.slice(1));else if(h.startsWith('#join='))authView();else landingView();};
+  if(h==='#privacy'||h==='#terms')legalView(h.slice(1));else if(h.startsWith('#join=')||h.startsWith('#post='))authView();else landingView();};
 addEventListener('hashchange',()=>{const h=location.hash;if(h==='#privacy'||h==='#terms')legalView(h.slice(1));});
 
 /* ---------- PUSH ---------- */
@@ -1160,7 +1183,7 @@ async function refreshBadge(){
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&me){refreshBadge();sb.rpc('touch_presence');}});
 if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{
   const d=e.data&&e.data.open;if(!d||!me)return;
-  if(d.conversation_id)openConv(d.conversation_id);else if(d.community_id)commView(d.community_id);});
+  if(d.post_id)postView(d.post_id);else if(d.conversation_id)openConv(d.conversation_id);else if(d.community_id)commView(d.community_id);});
 
 /* ---------- PRESENCE ---------- */
 let pst=null;
@@ -1310,24 +1333,6 @@ function bindList(box,filt,limit){
 }
 function refreshListsSoon(){clearTimeout(rlT);rlT=setTimeout(()=>getConvModel(true).then(renderAllLists),500);}
 
-/* Home dashboard */
-async function dashView(){
-  stopChan();
-  const wrap=el('div',{class:'list'});
-  let cur='all';
-  const chips=el('div',{class:'chips'});
-  const show=f=>{cur=f;
-    const mk=(k,l,fn)=>el('button',{class:'chip'+(k===cur?' on':''),onclick:fn},l);
-    chips.replaceChildren(mk('all','All',()=>show('all')),mk('group','Groups',()=>show('group')),
-      mk('s','Status',()=>statusView()),mk('c','Communities',()=>commsView()));
-    const box=el('div',{class:'cl'},skel());
-    wrap.replaceChildren(box);bindList(box,f);};
-  $app.replaceChildren(hdr(el('button',{onclick:friendsView},'🤝',el('span',{class:'badge fbadge hide'}))),tabBar('d'),
-    el('div',{class:'banner'},el('div',{class:'bbub'}),el('div',{},el('div',{class:'bw'},'Welcome to'),
-      el('div',{class:'bt'},el('span',{class:'g'},'CHAT'),'VERSE'),el('div',{class:'bs'},'Connect • Chat • Share • Grow Together'))),
-    chips,wrap);
-  show('all');updateFriendBadge();
-}
 async function homeView(f){
   const filt=f==='group'?'group':'all';
   stopChan();
@@ -1382,6 +1387,147 @@ function emojiPick(inp){
   const ov=el('div',{class:'ov',onclick:e=>{if(e.target===ov)ov.remove();}},
     el('div',{class:'sheet'},el('div',{class:'egrid'},EMO.map(x=>el('button',{onclick:()=>{inp.value+=x;inp.focus();}},x)))));
   document.body.append(ov);
+}
+
+/* ---------- FEED / POSTS (phase 2) ---------- */
+const postLink=id=>location.origin+location.pathname+'#post='+id;
+function composer(community,onPosted){
+  const ta=el('textarea',{placeholder:"What's on your mind?",maxLength:2000,rows:2});
+  let file=null;const fl=el('span',{class:'sub'},'');
+  const fi=el('input',{type:'file',class:'hide',accept:'image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime',
+    onchange:()=>{file=fi.files[0]||null;fi.value='';fl.textContent=file?'📎 '+file.name.slice(0,22):'';}});
+  const btn=el('button',{class:'btn pbtn',onclick:async()=>{
+    const body=ta.value.trim();if(!body&&!file){toast('Write something or add a photo or video');return;}
+    btn.disabled=true;btn.textContent='Posting…';
+    try{
+      const row={author_id:me.id,community_id:community||null,body:body||null};
+      if(file){
+        const isV=file.type.startsWith('video/');
+        if(file.size>(isV?25:10)*1048576)throw new Error('Max size: '+(isV?'25 MB for video':'10 MB for photo'));
+        const ext=(file.type.split('/')[1]||'bin').replace(/[^a-z0-9]/gi,'').slice(0,5);
+        const path=me.id+'/'+crypto.randomUUID()+'.'+ext;
+        const {error:e1}=await sb.storage.from('chat-media').upload(path,file,{contentType:file.type});
+        if(e1)throw e1;row.media_url=path;row.media_type=isV?'video':'image';
+      }
+      const {error}=await sb.from('posts').insert(row);if(error)throw error;
+      ta.value='';file=null;fl.textContent='';if(onPosted)onPosted();
+    }catch(e){alert(e.message);}
+    btn.disabled=false;btn.textContent='Post';}},'Post');
+  return el('div',{class:'composer'},el('div',{class:'crow'},avEl(myProf&&myProf.display_name,myProf&&myProf.avatar_url,'sm'),ta),
+    el('div',{class:'crow2'},el('button',{class:'pa',onclick:()=>emojiPick(ta)},'😊'),
+      el('button',{class:'pa',onclick:()=>fi.click()},'🖼 Photo / Video'),fi,fl,btn));
+}
+async function sharePost(p){
+  const link=postLink(p.id),txt=(p.body||'Post by '+p.author_name).slice(0,100);
+  menu([['📤 Share link',async()=>{
+      try{if(navigator.share){await navigator.share({title:'CHATVERSE',text:txt,url:link});return;}}catch(e){return;}
+      try{await navigator.clipboard.writeText(link);toast('Link copied');}catch(e){alert(link);}}],
+    ['💬 Send in a chat',async()=>{
+      const list=await getConvList();if(!list.length){toast('No chats yet');return;}
+      menu(list.map(c=>[(c.type==='group'?'👥 ':'💬 ')+c.name,async()=>{
+        const {error}=await sb.from('messages').insert({conversation_id:c.id,sender_id:me.id,body:'📝 '+p.author_name+': '+txt+'\n'+link});
+        toast(error?error.message:'Sent to '+c.name);}]));}]]);
+}
+function postCard(p,onGone){
+  const likeBtn=el('button',{class:'pa'});
+  const paint=()=>{likeBtn.textContent=(p.liked?'❤️ ':'🤍 ')+p.likes;likeBtn.classList.toggle('on',!!p.liked);};
+  likeBtn.onclick=async e=>{
+    e.stopPropagation();p.liked=!p.liked;p.likes+=p.liked?1:-1;paint();
+    const {error}=await(p.liked?sb.from('post_likes').insert({post_id:p.id,user_id:me.id}):sb.from('post_likes').delete().match({post_id:p.id,user_id:me.id}));
+    if(error){p.liked=!p.liked;p.likes+=p.liked?1:-1;paint();toast(error.message);}};
+  paint();
+  let media='';
+  if(p.media_url){
+    media=p.media_type==='video'?el('video',{class:'pm',controls:true,preload:'metadata'}):el('img',{class:'pm',loading:'lazy',alt:'post image'});
+    signed(p.media_url).then(u=>{if(u)media.src=u;});
+  }
+  const items=[];
+  if(p.can_delete)items.push(['🗑 Delete post',async()=>{if(!confirm('Delete this post?'))return;
+    const {error}=await sb.from('posts').delete().eq('id',p.id);if(error)alert(error.message);else if(onGone)onGone();}]);
+  if(p.author_id!==me.id)items.push(['🚩 Report post',()=>report({target_post:p.id,target_user:p.author_id})]);
+  return el('div',{class:'post'},
+    el('div',{class:'ph'},avEl(p.author_name,p.author_avatar),
+      el('div',{style:'flex:1;min-width:0;cursor:pointer',onclick:()=>profileView(p.author_id,p.author_name)},el('b',{},p.author_name),
+        el('div',{class:'sub'},ago(p.created_at)+(p.community_name?' · 👥 '+p.community_name:''))),
+      items.length?el('button',{class:'pa',onclick:()=>menu(items)},'⋮'):''),
+    p.body?el('div',{class:'pbody'},p.body):'',media,
+    el('div',{class:'pact'},likeBtn,el('button',{class:'pa',onclick:()=>postView(p.id)},'💬 '+p.comments),
+      el('button',{class:'pa',onclick:()=>sharePost(p)},'↗ Share')));
+}
+async function feedList(box,opt){
+  const wrap=el('div',{});box.replaceChildren(wrap,skel(3));
+  const more=el('button',{class:'more',onclick:()=>page()},'Load more');
+  let before=null,first=true;
+  async function page(){
+    more.disabled=true;
+    const {data,error}=await sb.rpc('feed_posts',{p_filter:opt.filter||'all',p_community:opt.community||null,p_before:before,p_limit:15});
+    if(first){box.replaceChildren(wrap);first=false;}
+    if(error){wrap.append(el('div',{class:'empty'},'Error: '+error.message));more.remove();return;}
+    if(!data.length&&!wrap.children.length){wrap.append(el('div',{class:'empty'},opt.empty||'No posts yet. Add friends and write the first post!'));more.remove();return;}
+    data.forEach(p=>wrap.append(postCard(p,()=>feedList(box,opt))));
+    if(data.length)before=data[data.length-1].created_at;
+    if(data.length>=15){box.append(more);more.disabled=false;}else more.remove();
+  }
+  page();
+}
+async function postView(id){
+  stopChan();
+  const box=el('div',{class:'list'},skel(3));
+  const inp=el('input',{placeholder:'Write a comment…',maxLength:1000}),rb=el('div',{class:'rbar hide'});
+  let parent=null;
+  const send=async()=>{
+    const body=inp.value.trim();if(!body)return;inp.value='';
+    const {error}=await sb.from('comments').insert({post_id:id,author_id:me.id,parent_id:parent,body});
+    if(error){alert(error.message);inp.value=body;return;}
+    parent=null;rb.classList.add('hide');loadC();};
+  inp.onkeydown=e=>{if(e.key==='Enter')send();};
+  $app.replaceChildren(el('header',{},el('button',{onclick:()=>dashView()},'←'),el('h1',{},'Post')),box,rb,
+    el('div',{class:'compose'},el('button',{class:'ic',onclick:()=>emojiPick(inp)},'😊'),inp,el('button',{onclick:send},'➤')));
+  const {data}=await sb.rpc('feed_posts',{p_post:id,p_limit:1});
+  const p=data&&data[0];
+  if(!p){box.replaceChildren(el('div',{class:'empty'},'This post is not available. It may be deleted, or you are not allowed to see it.'));return;}
+  const list=el('div',{});
+  box.replaceChildren(postCard(p,()=>dashView()),el('div',{class:'sec'},el('span',{},'Comments')),list);
+  const cRow=(c,isReply,all)=>{
+    const nm=c.profiles&&c.profiles.display_name||'User';
+    return el('div',{class:'cm'+(isReply?' rp':'')},avEl(nm,c.profiles&&c.profiles.avatar_url,'sm'),
+      el('div',{style:'flex:1;min-width:0'},el('div',{},el('b',{},nm),' ',el('span',{class:'sub'},ago(c.created_at))),
+        el('div',{class:'pbody'},c.body),
+        el('div',{},mbtn('Reply',()=>{parent=c.parent_id||c.id;rb.classList.remove('hide');
+            rb.replaceChildren(el('span',{},'↩ Replying to '+nm),el('button',{onclick:()=>{parent=null;rb.classList.add('hide');}},'✕'));inp.focus();}),
+          (c.author_id===me.id||p.can_delete)?mbtn('Delete',async()=>{if(!confirm('Delete this comment?'))return;
+            await sb.from('comments').delete().eq('id',c.id);loadC();},'r'):'')));
+  };
+  async function loadC(){
+    const {data:cs,error}=await sb.from('comments').select('id,parent_id,body,created_at,author_id,profiles(display_name,avatar_url)')
+      .eq('post_id',id).order('created_at');
+    if(error){list.replaceChildren(el('div',{class:'empty'},'Error: '+error.message));return;}
+    const top=cs.filter(c=>!c.parent_id);
+    list.replaceChildren(...(top.length?top.flatMap(c=>[cRow(c,false),...cs.filter(r=>r.parent_id===c.id).map(r=>cRow(r,true))]):[el('div',{class:'empty'},'No comments yet. Be the first!')]));
+  }
+  loadC();
+}
+
+/* Home dashboard with feed */
+async function dashView(){
+  stopChan();
+  const wrap=el('div',{class:'list'});
+  let cur='all';
+  const chips=el('div',{class:'chips'});
+  const show=f=>{cur=f;
+    const mk=(k,l,fn)=>el('button',{class:'chip'+(k===cur?' on':''),onclick:fn},l);
+    chips.replaceChildren(mk('all','All',()=>show('all')),mk('group','Groups',()=>show('group')),
+      mk('s','Status',()=>statusView()),mk('communities','Communities',()=>show('communities')));
+    if(f==='group'){const box=el('div',{class:'cl'},skel());wrap.replaceChildren(box);bindList(box,'group');return;}
+    const fb=el('div',{});
+    if(f==='communities')wrap.replaceChildren(el('div',{class:'row',onclick:()=>commsView()},el('b',{},'👥 Manage my communities'),el('span',{style:'margin-left:auto'},'›')),fb);
+    else wrap.replaceChildren(composer(null,()=>feedList(fb,{filter:'all'})),fb);
+    feedList(fb,f==='communities'?{filter:'communities',empty:'No community posts yet. Join a community to see its posts.'}:{filter:'all'});};
+  $app.replaceChildren(hdr(el('button',{onclick:friendsView},'🤝',el('span',{class:'badge fbadge hide'}))),tabBar('d'),
+    el('div',{class:'banner'},el('div',{class:'bbub'}),el('div',{},el('div',{class:'bw'},'Welcome to'),
+      el('div',{class:'bt'},el('span',{class:'g'},'CHAT'),'VERSE'),el('div',{class:'bs'},'Connect • Chat • Share • Grow Together'))),
+    chips,wrap);
+  show('all');updateFriendBadge();
 }
 
 /* ---------- BOOT ---------- */

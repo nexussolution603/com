@@ -1,5 +1,5 @@
 // CHATVERSE service worker: offline app shell. Never caches Supabase data or auth.
-const V = 'cv-v4';
+const V = 'cv-v5';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 const CDN = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js';
 
@@ -52,6 +52,6 @@ self.addEventListener('notificationclick', e => {
   const d = e.notification.data || {};
   e.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then(l => {
     if (l.length) { l[0].postMessage({ open: d }); return l[0].focus(); }
-    return clients.openWindow('./' + (d.conversation_id ? '#open=' + d.conversation_id : ''));
+    return clients.openWindow('./' + (d.conversation_id ? '#open=' + d.conversation_id : d.post_id ? '#post=' + d.post_id : ''));
   }));
 });
