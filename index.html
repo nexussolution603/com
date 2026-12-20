@@ -259,6 +259,10 @@ textarea{padding:12px;border:1px solid var(--line);border-radius:10px;background
 #msgs.wall-sunset{background:linear-gradient(160deg,#1f0b12,#3a1a0a)}
 #msgs.wall-dots{background:radial-gradient(rgba(0,230,90,.14) 1.5px,transparent 1.5px) 0 0/22px 22px,#080D12}
 #msgs.wallimg{background-size:cover;background-position:center}
+.idbig{font-size:24px;font-weight:800;letter-spacing:3px;color:var(--g);margin:8px 0 12px}
+.qrbox{background:#fff;padding:12px;border-radius:14px;display:inline-block;color:#000}
+.qrbox svg{width:210px;height:210px;display:block}
+.qrv{width:100%;border-radius:12px;background:#000;max-height:320px;object-fit:cover}
 </style>
 </head>
 <body>
@@ -339,7 +343,7 @@ async function search(s,results,convs){
   results.replaceChildren(el('div',{class:'empty'},'Searching...'));
   const clean=s.replace(/[%,()]/g,'');
   const {data,error}=await sb.from('profiles').select('id,username,display_name,avatar_url')
-    .or(`username.ilike.%${clean}%,display_name.ilike.%${clean}%`).neq('id',me.id).limit(20);
+    .or(`username.ilike.%${clean}%,display_name.ilike.%${clean}%,chat_id.ilike.${clean}`).neq('id',me.id).limit(20);
   if(error){results.replaceChildren(el('div',{class:'empty'},friendly(error.message)));return;}
   if(!data.length){results.replaceChildren(el('div',{class:'empty'},'No users found'));return;}
   const {data:fr}=await sb.from('friendships').select('requester,addressee,status');
@@ -354,7 +358,8 @@ async function search(s,results,convs){
 async function friendsView(){
   stopChan();
   const box=el('div',{class:'list'},skel());
-  $app.replaceChildren(el('header',{},el('button',{onclick:homeView},'←'),el('h1',{},'Friends')),box);
+  $app.replaceChildren(el('header',{},el('button',{onclick:()=>homeView()},'←'),el('h1',{},'Friends'),
+    el('button',{onclick:addById},'＋ ID'),el('button',{onclick:scanQR},'📷'),el('button',{onclick:myCardView},'My QR')),box);
   const {data,error}=await sb.from('friendships').select('id,requester,addressee,status,req:profiles!friendships_requester_fkey(id,display_name,username,avatar_url),adr:profiles!friendships_addressee_fkey(id,display_name,username,avatar_url)');
   if(error){box.replaceChildren(el('div',{class:'empty'},friendly(error.message)));return;}
   const row=(f,p,act)=>el('div',{class:'row',onclick:async()=>{
@@ -362,7 +367,7 @@ async function friendsView(){
     avEl(p.display_name,p.avatar_url),el('div',{style:'flex:1;min-width:0'},el('div',{},p.display_name),el('div',{class:'sub'},'@'+p.username)),act);
   const done=()=>friendsView();
   const inc=data.filter(f=>f.status==='pending'&&f.addressee===me.id),sent=data.filter(f=>f.status==='pending'&&f.requester===me.id),fr=data.filter(f=>f.status==='accepted');
-  const P=[];
+  const P=[],extra=el('div',{});P.push(extra);
   if(inc.length)P.push(el('div',{class:'sec'},el('span',{},'Friend requests ('+inc.length+')')),
     ...inc.map(f=>row(f,f.req,el('span',{},mbtn('Accept',async()=>{await sb.rpc('respond_friend_request',{p_id:f.id,p_accept:true});done();}),
       mbtn('Decline',async()=>{await sb.rpc('respond_friend_request',{p_id:f.id,p_accept:false});done();},'r')))));
@@ -371,6 +376,22 @@ async function friendsView(){
   if(!fr.length)P.push(el('div',{class:'empty'},'No friends yet. Search a person on the Chats screen and tap “Add friend”. Friends can see each other’s status.'));
   if(sent.length)P.push(el('div',{class:'sec'},el('span',{},'Sent requests')),...sent.map(f=>row(f,f.adr,friendBtn(f,f.adr.id,done))));
   box.replaceChildren(...P);
+  Promise.all([sb.rpc('friend_activity'),sb.rpc('suggest_contacts')]).then(([{data:act},{data:sug}])=>{
+    const now=Date.now(),list=Array.isArray(act)?act:[];
+    const age=a=>a.last_seen?now-new Date(a.last_seen):Infinity;
+    const online=list.filter(a=>age(a)<120000),recent=list.filter(a=>age(a)>=120000&&age(a)<864e5).sort((a,b)=>age(a)-age(b)).slice(0,8);
+    const open=a=>async()=>{const {data:cid,error}=await sb.rpc('start_direct_chat',{other:a.id});if(error)alert(error.message);else chatView(cid,a.display_name);};
+    const arow=(a,sub)=>el('div',{class:'row',onclick:open(a)},avEl(a.display_name,a.avatar_url),
+      el('div',{style:'flex:1;min-width:0'},el('div',{},a.display_name),el('div',{class:'sub'},sub)));
+    const sg=Array.isArray(sug)?sug:[];
+    extra.replaceChildren(
+      ...(online.length?[el('div',{class:'sec'},el('span',{},'🟢 Online now ('+online.length+')')),...online.map(a=>arow(a,'online'))]:[]),
+      ...(recent.length?[el('div',{class:'sec'},el('span',{},'Recently active')),...recent.map(a=>arow(a,'active '+ago(a.last_seen)))]:[]),
+      ...(sg.length?[el('div',{class:'sec'},el('span',{},'People you may know')),...sg.map(u=>el('div',{class:'row',onclick:()=>profileView(u.id,u.display_name)},
+        avEl(u.display_name,u.avatar_url),
+        el('div',{style:'flex:1;min-width:0'},el('div',{},u.display_name),el('div',{class:'sub'},u.mutual?u.mutual+' mutual friend'+(u.mutual>1?'s':''):('In '+u.community))),
+        mbtn('Add friend',async()=>{const {error}=await sb.rpc('send_friend_request',{p_user:u.id});if(error)alert(error.message);else{toast('Request sent');friendsView();}})))]:[]));
+  });
 }
 /* ---------- CHAT ---------- */
 let msgMap={},reacts={},names={},replyTo=null,boxEl=null,isGroup=false,rbar=null,hasMore=false,lastDay='',pinBar=null,presRun=null;
@@ -706,7 +727,8 @@ async function chatView(cid,title){
 
 /* ---------- COMMUNITIES ---------- */
 const linkOf=code=>location.origin+location.pathname+'#join='+code;
-function checkJoinLink(){const pp=location.hash.match(/^#post=([\w-]+)/);if(pp){history.replaceState(null,'',location.pathname);postView(pp[1]);return;}
+function checkJoinLink(){const um=location.hash.match(/^#u=([A-Za-z0-9]+)/);if(um){history.replaceState(null,'',location.pathname);openByCode(um[1]);return;}
+  const pp=location.hash.match(/^#post=([\w-]+)/);if(pp){history.replaceState(null,'',location.pathname);postView(pp[1]);return;}
   const o=location.hash.match(/^#open=([\w-]+)/);if(o){history.replaceState(null,'',location.pathname);openConv(o[1]);return;}
   const m=location.hash.match(/^#join=(\w+)/);if(m){history.replaceState(null,'',location.pathname);joinByCode(m[1]);}}
 async function joinByCode(code){
@@ -1353,7 +1375,7 @@ function buildShell(){
   $('top').replaceChildren(el('div',{class:'brand',onclick:()=>dashView()},el('span',{class:'logo'},'CHAT'),'VERSE'),
     el('div',{class:'gsearch'},iconEl('search'),gs),
     el('button',{class:'tb bellw',onclick:()=>notifView()},iconEl('bell'),el('span',{class:'badge nbadge hide'})),
-    el('button',{class:'ub',id:'ub',onclick:()=>menu([['👤 My profile',()=>profileView(me.id,'Profile')],['⭐ Starred messages',()=>starredView()],['⚙️ Settings',()=>settingsView()],
+    el('button',{class:'ub',id:'ub',onclick:()=>menu([['👤 My profile',()=>profileView(me.id,'Profile')],['📱 My QR & ID',()=>myCardView()],['⭐ Starred messages',()=>starredView()],['⚙️ Settings',()=>settingsView()],
       ['❓ Help & Support',()=>helpView()],['🚪 Logout',async()=>{await unsubPush();await sb.auth.signOut();}]])}));
   $('clist').replaceChildren(el('div',{class:'ct'},'Chats'),el('div',{class:'list',id:'clbox'}));
   $('bnav').replaceChildren(nb('d','home','Home',()=>dashView()),nb('h','chat','Chats',()=>homeView()),
@@ -1645,12 +1667,12 @@ async function profileView(uid,nm){
   const box=el('div',{class:'list'},skel());
   $app.replaceChildren(uid===me.id?hdr():el('header',{},el('button',{onclick:()=>homeView()},'←'),el('h1',{},nm||'Profile')),box);
   const [{data:p},{data:pr},{data:f}]=await Promise.all([
-    sb.from('profiles').select('id,username,display_name,avatar_url,cover_url,bio,about,created_at').eq('id',uid).single(),
+    sb.from('profiles').select('id,username,display_name,avatar_url,cover_url,bio,about,created_at,chat_id').eq('id',uid).single(),
     uid===me.id?Promise.resolve({data:null}):sb.rpc('user_presence',{p_user:uid}),
     uid===me.id?Promise.resolve({data:null}):sb.from('friendships').select('requester,addressee,status')
       .or('and(requester.eq.'+me.id+',addressee.eq.'+uid+'),and(requester.eq.'+uid+',addressee.eq.'+me.id+')').maybeSingle()]);
   if(!p){box.replaceChildren(el('div',{class:'empty'},'Profile not available'));return;}
-  const acts=uid===me.id?[mbtn('Edit profile',settingsView),mbtn('⭐ Starred',()=>starredView()),mbtn('Help',helpView),mbtn('Logout',async()=>{await unsubPush();await sb.auth.signOut();},'r')]
+  const acts=uid===me.id?[mbtn('Edit profile',settingsView),mbtn('My QR & ID',myCardView),mbtn('⭐ Starred',()=>starredView()),mbtn('Help',helpView),mbtn('Logout',async()=>{await unsubPush();await sb.auth.signOut();},'r')]
     :[friendBtn(f,uid,()=>profileView(uid,nm)),
       mbtn('Message',async()=>{const {data:cid,error}=await sb.rpc('start_direct_chat',{other:uid});if(error)alert(error.message);else chatView(cid,p.display_name);}),
       mbtn('Block',()=>block(uid,p.display_name),'r')];
@@ -1659,6 +1681,7 @@ async function profileView(uid,nm){
     el('div',{class:'chero'},coverEl(p.cover_url),avEl(p.display_name,p.avatar_url,'big clogo'),
       el('div',{class:'cinfo'},el('h2',{},p.display_name),
         el('div',{class:'sub'},'@'+p.username+' · Joined '+new Date(p.created_at).toLocaleDateString(undefined,{month:'long',year:'numeric'})),
+        uid===me.id?el('div',{class:'sub'},'ID: '+p.chat_id):'',
         pr&&pr.visible?el('div',{class:'sub'},pr.online?'🟢 online':fmtSeen(pr.last_seen)):'',
         p.about?el('p',{style:'margin-top:10px'},p.about):'',p.bio?el('p',{class:'sub',style:'margin-top:6px'},p.bio):'',
         el('div',{style:'margin-top:12px'},...acts))),
@@ -1882,6 +1905,59 @@ async function remindUnread(){
   }catch(e){}
 }
 
+/* ---------- FRIENDS: ID, link, QR (step 2) ---------- */
+let qrP=null;
+function loadQR(){
+  if(window.qrcode)return Promise.resolve();
+  return qrP||(qrP=new Promise((res,rej)=>{const s=document.createElement('script');
+    s.src='https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';s.onload=res;s.onerror=()=>{qrP=null;rej();};document.head.append(s);}));
+}
+const profileLink=code=>location.origin+location.pathname+'#u='+code;
+async function openByCode(raw){
+  let c=String(raw||'').trim();if(!c)return;
+  const m=c.match(/#u=([A-Za-z0-9]+)/);if(m)c=m[1];
+  c=c.replace(/^@/,'').replace(/[^A-Za-z0-9_]/g,'');if(!c)return;
+  const {data}=await sb.from('profiles').select('id,display_name').or('chat_id.eq.'+c.toUpperCase()+',username.eq.'+c.toLowerCase()).maybeSingle();
+  if(!data){alert('No user found with that ID.');return;}
+  if(data.id===me.id){myCardView();return;}
+  profileView(data.id,data.display_name);
+}
+async function addById(){openByCode(await askText('Enter a CHATVERSE ID, username or profile link',''));}
+async function scanQR(){
+  if(!('BarcodeDetector' in window)||!navigator.mediaDevices){
+    alert('QR scanning is not supported on this browser. Ask your friend for their CHATVERSE ID or profile link and use “＋ ID” instead.');return;}
+  let stream=null,timer=null;
+  const stop=()=>{clearInterval(timer);if(stream)stream.getTracks().forEach(t=>t.stop());ov.remove();};
+  const v=el('video',{class:'qrv',autoplay:true,muted:true});v.setAttribute('playsinline','');
+  const ov=el('div',{class:'dlg-ov'},el('div',{class:'dlg'},el('h3',{},'Scan QR code'),v,
+    el('div',{class:'dm',style:'margin-top:8px'},'Point the camera at a CHATVERSE QR code.'),
+    el('div',{class:'db'},el('button',{class:'no',onclick:stop},'Close'))));
+  document.body.append(ov);
+  try{
+    const det=new BarcodeDetector({formats:['qr_code']});
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});
+    v.srcObject=stream;await v.play();
+    timer=setInterval(async()=>{try{const r=await det.detect(v);
+      if(r.length){const val=r[0].rawValue;stop();openByCode(val);}}catch(e){}},400);
+  }catch(e){stop();alert('Could not open the camera. Please allow camera permission.');}
+}
+async function myCardView(){
+  stopChan();setNav('p');
+  const {data:p}=await sb.from('profiles').select('id,username,display_name,avatar_url,chat_id').eq('id',me.id).single();
+  if(!p){alert('Could not load your profile');return;}
+  const link=profileLink(p.chat_id),qrBox=el('div',{class:'qrbox'},el('div',{class:'sub'},'Loading…'));
+  const copy=(t,msg)=>{try{navigator.clipboard.writeText(t);toast(msg);}catch(e){askText('Copy this',t);}};
+  $app.replaceChildren(el('header',{},el('button',{onclick:()=>profileView(me.id,'Profile')},'←'),el('h1',{},'My QR & ID')),
+    el('div',{class:'list'},el('div',{class:'card',style:'text-align:center'},avEl(p.display_name,p.avatar_url,'big'),
+      el('h2',{style:'margin-top:8px'},p.display_name),el('div',{class:'sub'},'@'+p.username),
+      el('div',{class:'idbig'},p.chat_id),qrBox,
+      el('div',{style:'margin-top:12px'},mbtn('Copy ID',()=>copy(p.chat_id,'ID copied')),mbtn('Copy link',()=>copy(link,'Link copied')),
+        mbtn('Share',async()=>{if(navigator.share){try{await navigator.share({title:'CHATVERSE',text:'Add me on CHATVERSE. My ID: '+p.chat_id,url:link});}catch(e){}}else copy(link,'Link copied');}),
+        mbtn('Scan QR',scanQR)),
+      el('div',{class:'sub',style:'margin-top:10px'},'Anyone who scans this code or opens your link can send you a friend request.'))));
+  loadQR().then(()=>{const q=qrcode(0,'M');q.addData(link);q.make();qrBox.innerHTML=q.createSvgTag({cellSize:6,margin:0,scalable:true});})
+    .catch(()=>qrBox.replaceChildren(el('div',{class:'sub'},'QR code could not load. Use the ID or link above.')));
+}
 /* ---------- BOOT ---------- */
 sb.auth.onAuthStateChange((ev,session)=>{
   if(session){const first=!me;me=session.user;if(first||ev==='SIGNED_IN'){document.body.classList.add('in');buildShell();setTimeout(()=>{listenNotifs();dashView();checkJoinLink();sessionCheck();},0);}}
