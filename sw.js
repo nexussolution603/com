@@ -1,5 +1,5 @@
 // CHATVERSE service worker: offline app shell. Never caches Supabase data or auth.
-const V = 'cv-v5';
+const V = 'cv-v6';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 const CDN = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js';
 

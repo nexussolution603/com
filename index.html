@@ -235,6 +235,17 @@ textarea{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px
 .cstats{display:flex;gap:24px;margin:10px 0}.cstats .st{display:flex;flex-direction:column}.cstats .st b{font-size:20px}.cstats .st span{font-size:12px;color:var(--mut)}
 .vb{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--g);color:#04210f;font-size:12px;font-weight:900;margin-left:6px;flex:none}
 .tg{padding:6px 0;cursor:pointer}
+/* no accidental text selection; dialogs */
+html,body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+input,textarea,.legal,.legal *,details.faq p{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+button,a,.row,.nb{touch-action:manipulation}
+textarea{padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--card2);color:var(--tx);width:100%;font:inherit;resize:none}
+.dlg-ov{position:fixed;inset:0;background:rgba(0,0,0,.62);display:grid;place-items:center;z-index:60;padding:16px}
+.dlg{background:var(--card);color:var(--tx);border:1px solid rgba(0,230,90,.35);border-radius:18px;padding:18px;width:100%;max-width:380px;box-shadow:0 0 30px rgba(0,230,90,.14)}
+.dlg h3{font-size:18px;margin-bottom:6px}.dlg .dm{color:var(--mut);margin-bottom:12px;white-space:pre-wrap}.dlg .dq{color:var(--tx);font-size:16px;margin:2px 0 4px}
+.dlg .db{display:flex;gap:10px;justify-content:flex-end;margin-top:16px}
+.dlg .db button{padding:10px 18px;border-radius:12px;border:0;font-weight:700;font-size:15px}
+.dlg .ok{background:var(--g);color:#04210f}.dlg .ok.danger{background:#e5484d;color:#fff}.dlg .no{background:var(--card2);color:var(--tx)}
 </style>
 </head>
 <body>
@@ -301,7 +312,7 @@ const shortTime=d=>{const x=new Date(d);return x.toDateString()===new Date().toD
 function friendBtn(f,uid,done){
   const run=async(fn,args)=>{const {error}=await sb.rpc(fn,args);if(error)alert(error.message);done();};
   if(!f)return mbtn('Add friend',()=>run('send_friend_request',{p_user:uid}));
-  if(f.status==='accepted')return mbtn('Unfriend',()=>{if(confirm('Remove this friend?'))run('remove_friend',{p_user:uid});},'r');
+  if(f.status==='accepted')return mbtn('Unfriend',async ()=>{if(await askYes('Remove this friend?'))run('remove_friend',{p_user:uid});},'r');
   if(f.requester===me.id)return mbtn('Cancel request',()=>run('remove_friend',{p_user:uid}),'r');
   return mbtn('Accept',()=>run('send_friend_request',{p_user:uid}));
 }
@@ -316,7 +327,7 @@ async function search(s,results,convs){
   const clean=s.replace(/[%,()]/g,'');
   const {data,error}=await sb.from('profiles').select('id,username,display_name,avatar_url')
     .or(`username.ilike.%${clean}%,display_name.ilike.%${clean}%`).neq('id',me.id).limit(20);
-  if(error){results.replaceChildren(el('div',{class:'empty'},'Error: '+error.message));return;}
+  if(error){results.replaceChildren(el('div',{class:'empty'},friendly(error.message)));return;}
   if(!data.length){results.replaceChildren(el('div',{class:'empty'},'No users found'));return;}
   const {data:fr}=await sb.from('friendships').select('requester,addressee,status');
   const fmap={};(fr||[]).forEach(f=>fmap[f.requester===me.id?f.addressee:f.requester]=f);
@@ -332,7 +343,7 @@ async function friendsView(){
   const box=el('div',{class:'list'},skel());
   $app.replaceChildren(el('header',{},el('button',{onclick:homeView},'←'),el('h1',{},'Friends')),box);
   const {data,error}=await sb.from('friendships').select('id,requester,addressee,status,req:profiles!friendships_requester_fkey(id,display_name,username,avatar_url),adr:profiles!friendships_addressee_fkey(id,display_name,username,avatar_url)');
-  if(error){box.replaceChildren(el('div',{class:'empty'},'Error: '+error.message));return;}
+  if(error){box.replaceChildren(el('div',{class:'empty'},friendly(error.message)));return;}
   const row=(f,p,act)=>el('div',{class:'row',onclick:async()=>{
       const {data:cid,error}=await sb.rpc('start_direct_chat',{other:p.id});if(error)alert(error.message);else chatView(cid,p.display_name);}},
     avEl(p.display_name,p.avatar_url),el('div',{style:'flex:1;min-width:0'},el('div',{},p.display_name),el('div',{class:'sub'},'@'+p.username)),act);
@@ -457,17 +468,17 @@ async function react(m,e){
     if(error)alert(error.message);}
 }
 async function edit(m){
-  const nb=prompt('Edit message',m.body);if(!nb||!nb.trim()||nb.trim()===m.body)return;
+  const nb=await askText('Edit message',m.body,{multiline:true});if(!nb||!nb.trim()||nb.trim()===m.body)return;
   const {data,error}=await sb.from('messages').update({body:nb.trim(),edited_at:new Date().toISOString()}).eq('id',m.id).select().single();
   if(error)alert(error.message);else upsert(data);
 }
 async function del(m){
-  if(!confirm('Delete this message?'))return;
+  if(!await askYes('Delete this message?'))return;
   const {data,error}=await sb.from('messages').update({deleted_at:new Date().toISOString(),body:''}).eq('id',m.id).select().single();
   if(error)alert(error.message);else upsert(data);
 }
 async function addMember(cid){
-  const u=(prompt('Username to add')||'').trim().toLowerCase();if(!u)return;
+  const u=(await askText('Username to add')||'').trim().toLowerCase();if(!u)return;
   const {data:p}=await sb.from('profiles').select('id,display_name').eq('username',u).maybeSingle();
   if(!p){alert('User not found');return;}
   const {error}=await sb.rpc('add_group_member',{p_conversation:cid,p_user:p.id});
@@ -476,12 +487,12 @@ async function addMember(cid){
 async function markRead(cid){await sb.rpc('mark_read',{p_conversation:cid});refreshBadge();
   if(convModel){const c=convModel.find(x=>x.id===cid);if(c&&c.cnt){c.cnt=0;renderAllLists();}}}
 async function leaveGroup(cid){
-  if(!confirm('Leave this group?'))return;
+  if(!await askYes('Leave this group?'))return;
   const {error}=await sb.rpc('leave_group',{p_conversation:cid});
   if(error)alert(error.message);else homeView();
 }
 async function searchChat(cid){
-  const t=(prompt('Search in this chat')||'').trim().replace(/[%_,()]/g,'');if(!t)return;
+  const t=(await askText('Search in this chat')||'').trim().replace(/[%_,()]/g,'');if(!t)return;
   const {data,error}=await sb.from('messages').select('id,body,created_at,sender_id').eq('conversation_id',cid)
     .is('deleted_at',null).ilike('body','%'+t+'%').order('created_at',{ascending:false}).limit(30);
   if(error){alert(error.message);return;}
@@ -504,8 +515,8 @@ async function groupInfo(cid,gid,title){
   const P=[el('div',{class:'card'},avEl(g.name,g.avatar_url,'big'),el('h2',{style:'margin-top:8px'},g.name),el('div',{class:'sub'},g.description||'No description'),
     isAd?mbtn('Change photo',()=>pickImage(3,async f=>{const u=await uploadPublic(f,'group');if(!u)return;
       const {error}=await sb.from('groups').update({avatar_url:u}).eq('id',gid);if(error)alert(error.message);else again();})):'',
-    isAd?mbtn('Edit',async()=>{const n=(prompt('Group name',g.name)||'').trim();if(n.length<2)return;
-      const d=(prompt('Description',g.description||'')||'').trim()||null;
+    isAd?mbtn('Edit',async()=>{const n=(await askText('Group name',g.name)||'').trim();if(n.length<2)return;
+      const d=(await askText('Description',g.description||'')||'').trim()||null;
       await sb.from('groups').update({name:n,description:d}).eq('id',gid);again(n);}):'')];
   if(isAd&&!g.is_announcement)P.push(el('div',{class:'row'},el('div',{style:'flex:1'},'Only admins can send: '+(g.admin_only_messaging?'ON':'OFF')),
     mbtn('Change',async()=>{await sb.from('groups').update({admin_only_messaging:!g.admin_only_messaging}).eq('id',gid);again();})));
@@ -515,10 +526,10 @@ async function groupInfo(cid,gid,title){
       el('div',{class:'sub'},'@'+(m.profiles?.username||'')+' · '+m.role)),
     (isAd&&m.user_id!==me.id)?[
       mbtn(m.role==='admin'?'Remove admin':'Make admin',async()=>{await sb.from('group_members').update({role:m.role==='admin'?'member':'admin'}).match({group_id:gid,user_id:m.user_id});again();}),
-      mbtn('Remove',async()=>{if(!confirm('Remove this member?'))return;
+      mbtn('Remove',async()=>{if(!await askYes('Remove this member?'))return;
         const {error}=await sb.rpc('remove_group_member',{p_conversation:cid,p_user:m.user_id});if(error)alert(error.message);again();},'r')]:'')));
   P.push(el('div',{class:'row'},mbtn('Leave group',()=>leaveGroup(cid),'r'),
-    isAd?mbtn('Delete group',async()=>{if(!confirm('Delete this group for everyone?'))return;
+    isAd?mbtn('Delete group',async()=>{if(!await askYes('Delete this group for everyone?'))return;
       const {error}=await sb.rpc('delete_group',{p_conversation:cid});if(error)alert(error.message);else homeView();},'r'):''));
   box.replaceChildren(...P);
 }
@@ -622,7 +633,7 @@ async function chatView(cid,title){
     pinBar,box,rbar,el('div',{class:'compose'},emo,inp,clip,fi,mic,el('button',{onclick:send},'➤')));
   if(otherId)startPresence(psEl,otherId);
   const {data,error}=first;
-  if(error){box.replaceChildren(el('div',{class:'empty'},'Error: '+error.message));return;}
+  if(error){box.replaceChildren(el('div',{class:'empty'},friendly(error.message)));return;}
   hasMore=data.length===50;data.forEach(m=>msgMap[m.id]=m);
   await Promise.all([ensureNames(data),loadReacts(data.map(m=>m.id))]);renderAll(false);
   markRead(cid);
@@ -662,15 +673,15 @@ async function commsView(){
   $app.replaceChildren(
     el('header',{},el('h1',{},el('span',{class:'logo'},'CHAT'),'VERSE'),
       el('button',{onclick:async()=>{
-        const n=(prompt('Community name')||'').trim();if(n.length<2)return;
-        const d=(prompt('Description (optional)')||'').trim()||null;
+        const n=(await askText('Community name')||'').trim();if(n.length<2)return;
+        const d=(await askText('Description (optional)','',{multiline:true})||'').trim()||null;
         const {data:id,error}=await sb.rpc('create_community',{p_name:n,p_desc:d});
         if(error){alert(error.message);return;}commView(id);}},'＋ New'),
-      el('button',{onclick:()=>joinByCode(prompt('Paste invite link or code'))},'🔗 Join')),
+      el('button',{onclick:async()=>joinByCode(await askText('Paste invite link or code'))},'🔗 Join')),
     tabBar('c'),box);
   const {data,error}=await sb.from('community_members')
     .select('community_id,role,status,communities(id,name,description,avatar_url,is_verified)').eq('user_id',me.id);
-  if(error){box.replaceChildren(el('div',{class:'empty'},'Error: '+error.message));return;}
+  if(error){box.replaceChildren(el('div',{class:'empty'},friendly(error.message)));return;}
   if(!data.length){box.replaceChildren(el('div',{class:'empty'},'No communities yet. Create one or join with an invite link.'));return;}
   box.replaceChildren(...data.map(d=>{const c=d.communities;
     if(!c||d.status==='pending')return el('div',{class:'row'},el('div',{class:'av'},'⏳'),
@@ -702,8 +713,8 @@ async function commView(id){
       el('div',{class:'sub'},c.description||'No description'),
       el('div',{class:'cstats'},stat3(cst?cst.members:null,'Members'),stat3(cst?cst.online:null,'Online'),stat3((grps||[]).length,'Groups')),
       mgr?el('div',{},mb('Change logo',()=>img('avatar')),mb('Change banner',()=>img('cover')),
-        mb('Edit info',async()=>{const n=(prompt('Community name',c.name)||'').trim();if(n.length<2)return;
-          const d=(prompt('Description',c.description||'')||'').trim()||null;
+        mb('Edit info',async()=>{const n=(await askText('Community name',c.name)||'').trim();if(n.length<2)return;
+          const d=(await askText('Description',c.description||'')||'').trim()||null;
           const {error}=await sb.from('communities').update({name:n,description:d}).eq('id',id);if(error)alert(error.message);else reload();})):''))];
   if(adm){
     P.push(sec('Invite link'),el('div',{class:'row'},el('div',{class:'sub',style:'flex:1;word-break:break-all'},linkOf(c.invite_code)),
@@ -717,14 +728,14 @@ async function commView(id){
     mb('Approve',async()=>{await sb.from('community_members').update({status:'active'}).match(cm(m.user_id));reload();}),
     mb('Reject',async()=>{await sb.from('community_members').delete().match(cm(m.user_id));reload();},'r'))));
   P.push(sec('Groups',adm?mb('＋ Group',async()=>{
-    const n=(prompt('Group name')||'').trim();if(n.length<2)return;
-    const ann=confirm('Announcement group? OK = only admins can post. Cancel = everyone can chat.');
+    const n=(await askText('Group name')||'').trim();if(n.length<2)return;
+    const ann=await askYes('Make this an announcement group? Only admins can post in it.',{ok:'Yes, announcement',no:'No, normal group',danger:false});
     const {data:gid,error}=await sb.rpc('create_group',{p_name:n,p_community:id});
     if(error){alert(error.message);return;}
     if(ann)await sb.from('groups').update({is_announcement:true}).eq('id',gid);reload();}):''));
   (grps||[]).forEach(g=>P.push(el('div',{class:'row',onclick:async()=>{
     if(inConv.has(g.conversation_id)){chatView(g.conversation_id,g.name);return;}
-    if(!confirm('Join "'+g.name+'"?'))return;
+    if(!await askYes('Join "'+g.name+'"?'))return;
     const {error}=await sb.rpc('join_group_by_code',{code:g.invite_code});
     if(error){alert(error.message);return;}chatView(g.conversation_id,g.name);}},
     el('div',{class:'av'},g.is_announcement?'📢':ini(g.name)),
@@ -742,15 +753,15 @@ async function commView(id){
     el('div',{style:'flex:1'},el('div',{},m.profiles?.display_name||'User'),
       el('div',{class:'sub'},'@'+(m.profiles?.username||'')+' · '+m.role)),
     (adm&&m.role!=='owner'&&m.user_id!==me.id&&(mgr||m.role==='member'))?[
-      mgr?mb('Role',async()=>{const r=(prompt('Role: admin / moderator / member',m.role)||'').trim().toLowerCase();
+      mgr?mb('Role',async()=>{const r=(await askText('Role: admin / moderator / member',m.role)||'').trim().toLowerCase();
         if(!['admin','moderator','member'].includes(r))return;
         await sb.from('community_members').update({role:r}).match(cm(m.user_id));reload();}):'',
-      mb('Remove',async()=>{if(!confirm('Remove this member?'))return;
+      mb('Remove',async()=>{if(!await askYes('Remove this member?'))return;
         await sb.from('community_members').delete().match(cm(m.user_id));reload();},'r')]:'')));
   P.push(el('div',{class:'row'},my.role==='owner'
-    ?mb('Delete community',async()=>{if(!confirm('Delete this community and all its groups?'))return;
+    ?mb('Delete community',async()=>{if(!await askYes('Delete this community and all its groups?'))return;
         await sb.from('communities').delete().eq('id',id);commsView();},'r')
-    :mb('Leave community',async()=>{if(!confirm('Leave this community?'))return;
+    :mb('Leave community',async()=>{if(!await askYes('Leave this community?'))return;
         await sb.from('community_members').delete().match(cm(me.id));commsView();},'r')));
   box.replaceChildren(...P);
 }
@@ -798,12 +809,12 @@ function listenNotifs(){
 }
 function tabBar(a){setNav(a);return el('div',{class:'tabs'});}
 async function report(fields){
-  const reason=(prompt('Why are you reporting this?')||'').trim();if(reason.length<3)return;
+  const reason=(await askText('Why are you reporting this?','',{multiline:true,ok:'Report'})||'').trim();if(reason.length<3)return;
   const {error}=await sb.from('reports').insert({reporter_id:me.id,reason,...fields});
   alert(error?error.message:'Report sent to the admins. Thank you.');
 }
 async function block(id,name){
-  if(!confirm('Block '+name+'? They will not be able to message you.'))return;
+  if(!await askYes('Block '+name+'? They will not be able to message you.'))return;
   const {error}=await sb.from('contacts').upsert({user_id:me.id,contact_id:id,is_blocked:true},{onConflict:'user_id,contact_id'});
   if(error)alert(error.message);else{alert(name+' is blocked. Unblock in Settings.');homeView();}
 }
@@ -814,7 +825,7 @@ async function postStatus(kind,file){
   const privacy='contacts';
   const row={user_id:me.id,kind,privacy};
   if(kind==='text'){
-    const t=(prompt('Write your status')||'').trim();if(!t)return;
+    const t=(await askText('Write your status','',{multiline:true})||'').trim();if(!t)return;
     row.body=t.slice(0,700);row.bg_color=PAL[Math.floor(Math.random()*PAL.length)];
   }else{
     if(file.size>10*1024*1024){alert('Max image size is 10 MB');return;}
@@ -822,7 +833,7 @@ async function postStatus(kind,file){
     const path=me.id+'/'+crypto.randomUUID()+'.'+ext;
     const {error:e1}=await sb.storage.from('chat-media').upload(path,file,{contentType:file.type});
     if(e1){alert('Upload failed: '+e1.message);return;}
-    row.media_url=path;row.body=(prompt('Caption (optional)')||'').trim().slice(0,700)||null;
+    row.media_url=path;row.body=(await askText('Caption (optional)')||'').trim().slice(0,700)||null;
   }
   const {error}=await sb.from('statuses').insert(row);
   if(error)alert(error.message);statusView();
@@ -833,7 +844,7 @@ async function statusView(){
   $app.replaceChildren(hdr(),tabBar('s'),box);
   const {data,error}=await sb.from('statuses').select('*,profiles(display_name)')
     .gt('expires_at',new Date().toISOString()).order('created_at',{ascending:true});
-  if(error){box.replaceChildren(el('div',{class:'empty'},'Error: '+error.message));return;}
+  if(error){box.replaceChildren(el('div',{class:'empty'},friendly(error.message)));return;}
   const by={};(data||[]).forEach(s=>(by[s.user_id]||(by[s.user_id]=[])).push(s));
   const mine=by[me.id]||[];
   const fi=el('input',{type:'file',class:'hide',accept:'image/jpeg,image/png,image/webp',
@@ -878,7 +889,7 @@ async function notifView(){
     await sb.from('notifications').update({is_read:true}).eq('user_id',me.id).eq('is_read',false);notifView();})),tabBar('n'),box);
   const {data,error}=await sb.from('notifications').select('*').eq('user_id',me.id).neq('type','message')
     .order('created_at',{ascending:false}).limit(50);
-  if(error){box.replaceChildren(el('div',{class:'empty'},'Error: '+error.message));return;}
+  if(error){box.replaceChildren(el('div',{class:'empty'},friendly(error.message)));return;}
   if(!data.length){box.replaceChildren(el('div',{class:'empty'},'No notifications yet'));return;}
   box.replaceChildren(...data.map(n=>el('div',{class:'row',style:n.is_read?'opacity:.6':'',onclick:async()=>{
     await sb.from('notifications').update({is_read:true}).eq('id',n.id);
@@ -945,7 +956,7 @@ async function settingsView(){
       el('div',{class:'card'},mbtn('Terms & Conditions',()=>legalView('terms')),mbtn('Privacy Policy',()=>legalView('privacy'))),
       el('div',{class:'sec'},el('span',{},'Account')),
       el('div',{class:'card'},el('div',{class:'sub'},p.username?'@'+p.username+' · '+me.email:me.email),
-        mbtn('Change password',async()=>{const np=prompt('New password (min 6 characters)');if(!np)return;
+        mbtn('Change password',async()=>{const np=await askText('New password (min 6 characters)','',{type:'password'});if(!np)return;
           const {error}=await sb.auth.updateUser({password:np});alert(error?error.message:'Password changed');}),
         mbtn('Log out other devices',async()=>{const {error}=await sb.auth.signOut({scope:'others'});alert(error?error.message:'All other devices were logged out');}),
         el('a',{class:'mb',href:'mailto:'+CONTACT+'?subject='+encodeURIComponent('Delete my CHATVERSE account')+'&body='+encodeURIComponent('Please delete my account: '+me.email)},'Request account deletion'),
@@ -976,7 +987,7 @@ async function adminView(){
     el('button',{class:atab===k?'on':'',onclick:()=>{atab=k;adminView();}},l)));
   $app.replaceChildren(el('header',{},el('button',{onclick:settingsView},'←'),el('h1',{},'🛡 Admin')),tabs,box);
   try{await({o:aOverview,u:aUsers,c:aComms,r:aReports,a:aAnnounce,p:aSettings})[atab](box);}
-  catch(e){box.replaceChildren(el('div',{class:'empty'},'Error: '+e.message));}
+  catch(e){box.replaceChildren(el('div',{class:'empty'},friendly(e.message)));}
 }
 async function aOverview(box){
   const {data,error}=await sb.rpc('admin_stats');if(error)throw error;
@@ -996,7 +1007,7 @@ async function aUsers(box){
       el('div',{style:'flex:1'},el('div',{},u.display_name+(u.is_suspended?' ⛔':'')),
         el('div',{class:'sub'},'@'+u.username+' · '+u.role+' · joined '+new Date(u.created_at).toLocaleDateString())),
       u.id===me.id?'':mbtn(u.is_suspended?'Unsuspend':'Suspend',async()=>{
-        if(!u.is_suspended&&!confirm('Suspend '+u.display_name+'?'))return;
+        if(!u.is_suspended&&!await askYes('Suspend '+u.display_name+'?'))return;
         const {error}=await sb.from('profiles').update({is_suspended:!u.is_suspended}).eq('id',u.id);
         if(error)alert(error.message);else{u.is_suspended=!u.is_suspended;draw();}},u.is_suspended?'':'r'))));};
   q.oninput=draw;draw();box.replaceChildren(el('div',{class:'search'},q),list);
@@ -1014,7 +1025,7 @@ async function aComms(box){
     mbtn(c.is_suspended?'Unsuspend':'Suspend',async()=>{
       const {error}=await sb.from('communities').update({is_suspended:!c.is_suspended}).eq('id',c.id);
       if(error)alert(error.message);else adminView();}),
-    mbtn('Delete',async()=>{if(!confirm('Delete "'+c.name+'" permanently?'))return;
+    mbtn('Delete',async()=>{if(!await askYes('Delete "'+c.name+'" permanently?'))return;
       const {error}=await sb.from('communities').delete().eq('id',c.id);
       if(error)alert(error.message);else adminView();},'r'))));
 }
@@ -1037,8 +1048,8 @@ async function aReports(box){
       el('div',{style:'margin:6px 0'},'“'+r.reason+'”'),
       mm?el('div',{class:'q'},'Message: '+(mm.body||'['+mm.media_type+']')):'',
       r.target_post&&posts[r.target_post]?el('div',{class:'q'},'Post: '+(posts[r.target_post].body||'['+posts[r.target_post].media_type+']')):'',
-      r.target_post&&posts[r.target_post]?mbtn('Delete post',async()=>{if(!confirm('Delete this post?'))return;await sb.from('posts').delete().eq('id',r.target_post);done('reviewed');},'r'):'',
-      r.target_user?mbtn('Suspend user',async()=>{if(!confirm('Suspend '+(r.target?.display_name||'user')+'?'))return;
+      r.target_post&&posts[r.target_post]?mbtn('Delete post',async()=>{if(!await askYes('Delete this post?'))return;await sb.from('posts').delete().eq('id',r.target_post);done('reviewed');},'r'):'',
+      r.target_user?mbtn('Suspend user',async()=>{if(!await askYes('Suspend '+(r.target?.display_name||'user')+'?'))return;
         const {error}=await sb.from('profiles').update({is_suspended:true}).eq('id',r.target_user);
         if(error)alert(error.message);else done('reviewed');},'r'):'',
       mbtn('Mark reviewed',()=>done('reviewed')),mbtn('Dismiss',()=>done('dismissed')));
@@ -1074,7 +1085,7 @@ function aAnnounce(box){
   const t=el('input',{placeholder:'Title',maxLength:80}),b=el('input',{placeholder:'Message',maxLength:300});
   box.replaceChildren(el('div',{class:'card'},el('div',{class:'sub'},'Sends a notification to every user.'),t,b,
     mbtn('Send to all users',async()=>{
-      if(t.value.trim().length<2||!confirm('Send this to ALL users?'))return;
+      if(t.value.trim().length<2||!await askYes('Send this to ALL users?'))return;
       const {data,error}=await sb.rpc('admin_broadcast',{p_title:t.value.trim(),p_body:b.value.trim()||null});
       alert(error?error.message:'Sent to '+data+' users');if(!error){t.value='';b.value='';}})));
 }
@@ -1266,7 +1277,7 @@ function updateMe(){
   if(sp)sp.replaceChildren(avEl(p.display_name,p.avatar_url),el('div',{},el('b',{},p.display_name),el('div',{class:'sub'},'@'+p.username)));
 }
 async function newGroup(){
-  const n=(prompt('Group name')||'').trim();if(n.length<2)return;
+  const n=(await askText('Group name')||'').trim();if(n.length<2)return;
   const {data:gid,error}=await sb.rpc('create_group',{p_name:n});
   if(error){alert(error.message);return;}
   const {data:g}=await sb.from('groups').select('conversation_id').eq('id',gid).single();
@@ -1343,7 +1354,7 @@ function convRow(c){
 }
 function renderEntry(e){
   if(!e.box.isConnected)return false;
-  if(!convModel){e.box.replaceChildren(convErr?el('div',{class:'empty'},'Error: '+convErr):skel());return true;}
+  if(!convModel){e.box.replaceChildren(convErr?el('div',{class:'empty'},friendly(convErr),el('div',{style:'margin-top:10px'},mbtn('Retry',()=>{convErr=null;getConvModel(true).then(renderAllLists);}))):skel());return true;}
   let rows=e.filt==='group'?convModel.filter(c=>c.g):convModel;
   if(e.limit)rows=rows.slice(0,e.limit);
   e.box.replaceChildren(...(rows.length?rows.map(convRow):[el('div',{class:'empty'},e.filt==='group'?'No group chats yet.':'No chats yet. Search a person or create a group.')]));
@@ -1381,7 +1392,7 @@ async function loadRight(){
     el('div',{class:'pc'},el('h3',{},iconEl('groups'),'Community Info'),
       el('div',{class:'brandbig'},el('span',{class:'g'},'CHAT'),'VERSE'),el('div',{class:'sub'},'Connect • Chat • Share • Grow Together'),
       el('div',{class:'stats3'},stat3(st&&st.members,'Members'),stat3(st&&st.online,'Online'),stat3(st&&st.communities,'Communities')),
-      el('button',{class:'btn',onclick:()=>joinByCode(prompt('Paste invite link or code'))},'Join Community')),
+      el('button',{class:'btn',onclick:async()=>joinByCode(await askText('Paste invite link or code'))},'Join Community')),
     el('div',{class:'pc'},el('h3',{},'Online friends'),...(of&&of.length?of.map(f=>el('div',{class:'mini',onclick:()=>profileView(f.id,f.name)},
       avEl(f.name,f.avatar,'sm'),el('span',{},f.name),el('i',{class:'dot'}))):[el('div',{class:'sub'},'No friends online right now')])),
     el('div',{class:'pc'},el('h3',{},'⚡ Recent Activity'),...(nt&&nt.length?nt.map(n=>el('div',{class:'mini',onclick:()=>notifView()},
@@ -1465,7 +1476,7 @@ function postCard(p,onGone){
     signed(p.media_url).then(u=>{if(u)media.src=u;});
   }
   const items=[];
-  if(p.can_delete)items.push(['🗑 Delete post',async()=>{if(!confirm('Delete this post?'))return;
+  if(p.can_delete)items.push(['🗑 Delete post',async()=>{if(!await askYes('Delete this post?'))return;
     const {error}=await sb.from('posts').delete().eq('id',p.id);if(error)alert(error.message);else if(onGone)onGone();}]);
   if(p.author_id!==me.id)items.push(['🚩 Report post',()=>report({target_post:p.id,target_user:p.author_id})]);
   return el('div',{class:'post'},
@@ -1485,7 +1496,7 @@ async function feedList(box,opt){
     more.disabled=true;
     const {data,error}=await sb.rpc('feed_posts',{p_filter:opt.filter||'all',p_community:opt.community||null,p_author:opt.author||null,p_before:before,p_limit:15});
     if(first){box.replaceChildren(wrap);first=false;}
-    if(error){wrap.append(el('div',{class:'empty'},'Error: '+error.message));more.remove();return;}
+    if(error){wrap.append(el('div',{class:'empty'},friendly(error.message)));more.remove();return;}
     if(!data.length&&!wrap.children.length){wrap.append(el('div',{class:'empty'},opt.empty||'No posts yet. Add friends and write the first post!'));more.remove();return;}
     data.forEach(p=>wrap.append(postCard(p,()=>feedList(box,opt))));
     if(data.length)before=data[data.length-1].created_at;
@@ -1518,13 +1529,13 @@ async function postView(id){
         el('div',{class:'pbody'},c.body),
         el('div',{},mbtn('Reply',()=>{parent=c.parent_id||c.id;rb.classList.remove('hide');
             rb.replaceChildren(el('span',{},'↩ Replying to '+nm),el('button',{onclick:()=>{parent=null;rb.classList.add('hide');}},'✕'));inp.focus();}),
-          (c.author_id===me.id||p.can_delete)?mbtn('Delete',async()=>{if(!confirm('Delete this comment?'))return;
+          (c.author_id===me.id||p.can_delete)?mbtn('Delete',async()=>{if(!await askYes('Delete this comment?'))return;
             await sb.from('comments').delete().eq('id',c.id);loadC();},'r'):'')));
   };
   async function loadC(){
     const {data:cs,error}=await sb.from('comments').select('id,parent_id,body,created_at,author_id,profiles(display_name,avatar_url)')
       .eq('post_id',id).order('created_at');
-    if(error){list.replaceChildren(el('div',{class:'empty'},'Error: '+error.message));return;}
+    if(error){list.replaceChildren(el('div',{class:'empty'},friendly(error.message)));return;}
     const top=cs.filter(c=>!c.parent_id);
     list.replaceChildren(...(top.length?top.flatMap(c=>[cRow(c,false),...cs.filter(r=>r.parent_id===c.id).map(r=>cRow(r,true))]):[el('div',{class:'empty'},'No comments yet. Be the first!')]));
   }
@@ -1622,7 +1633,7 @@ async function searchView(term){
     const my=++seq;out.replaceChildren(skel(4));
     const {data,error}=await sb.rpc('global_search',{p_q:q});
     if(my!==seq)return;
-    if(error){out.replaceChildren(el('div',{class:'empty'},'Error: '+error.message));return;}
+    if(error){out.replaceChildren(el('div',{class:'empty'},friendly(error.message)));return;}
     const R=[
       ...sec('People',data.users.map(u=>el('div',{class:'row',onclick:()=>profileView(u.id,u.display_name)},avEl(u.display_name,u.avatar_url),
         el('div',{style:'flex:1;min-width:0'},el('div',{class:'cn'},u.display_name),el('div',{class:'sub'},'@'+u.username))))),
@@ -1641,6 +1652,48 @@ async function searchView(term){
   inp.onkeydown=e=>{if(e.key==='Enter'){clearTimeout(t);run();}};
   if(term)run();setTimeout(()=>inp.focus(),60);
 }
+
+/* ---------- DIALOGS (replace the browser's own pop-ups) ---------- */
+function friendly(m){
+  m=String(m&&m.message?m.message:(m==null?'':m));
+  if(/failed to fetch|networkerror|load failed|network request failed/i.test(m))return 'Connection problem. Check your internet and try again.';
+  if(/row-level security|permission denied|forbidden/i.test(m))return 'You do not have permission to do that.';
+  if(/jwt|session.*expired|not authenticated/i.test(m))return 'Your session expired. Please log in again.';
+  if(/duplicate key/i.test(m))return 'This already exists.';
+  return m.replace(/^TypeError:\s*/,'');
+}
+function openDlg(build){
+  return new Promise(res=>{
+    const ov=el('div',{class:'dlg-ov'});
+    const kd=e=>{if(e.key==='Escape')close(null);};
+    const close=v=>{ov.remove();document.removeEventListener('keydown',kd);res(v);};
+    document.addEventListener('keydown',kd);
+    ov.addEventListener('click',e=>{if(e.target===ov)close(null);});
+    ov.append(build(close));document.body.append(ov);
+  });
+}
+function askText(label,value,o){
+  o=o||{};const mm=String(label).match(/^(.*?)\s*\((.*)\)$/);
+  const title=mm?mm[1]:label,hint=mm?mm[2]:(o.hint||'');
+  return openDlg(close=>{
+    const inp=o.multiline?el('textarea',{rows:3,maxLength:o.max||2000}):el('input',{type:o.type||'text',maxLength:o.max||500});
+    inp.value=value||'';if(o.placeholder)inp.placeholder=o.placeholder;
+    inp.onkeydown=e=>{if(e.key==='Enter'&&!o.multiline){e.preventDefault();close(inp.value);}};
+    setTimeout(()=>{inp.focus();if(inp.select&&o.type!=='password')inp.select();},60);
+    return el('div',{class:'dlg'},el('h3',{},title),hint?el('div',{class:'dm'},hint):'',inp,
+      el('div',{class:'db'},el('button',{class:'no',onclick:()=>close(null)},'Cancel'),el('button',{class:'ok',onclick:()=>close(inp.value)},o.ok||'OK')));
+  });
+}
+function askYes(msg,o){
+  o=o||{};const w=String(msg).split(/\s+/)[0];
+  const danger=o.danger!==undefined?o.danger:/^(Delete|Remove|Block|Suspend|Leave|Unfriend)$/.test(w);
+  const ok=o.ok||(/^(Delete|Remove|Block|Suspend|Leave|Send|Join)$/.test(w)?w:'OK');
+  return openDlg(close=>el('div',{class:'dlg'},el('div',{class:'dm dq'},msg),
+    el('div',{class:'db'},el('button',{class:'no',onclick:()=>close(false)},o.no||'Cancel'),
+      el('button',{class:'ok'+(danger?' danger':''),onclick:()=>close(true)},ok))));
+}
+window.alert=m=>{openDlg(close=>el('div',{class:'dlg'},el('div',{class:'dm dq'},friendly(m)),
+  el('div',{class:'db'},el('button',{class:'ok',onclick:()=>close(true)},'OK'))));};
 
 /* ---------- BOOT ---------- */
 sb.auth.onAuthStateChange((ev,session)=>{
