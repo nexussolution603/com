@@ -228,6 +228,12 @@ textarea{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px
 .pa{background:none;border:0;color:var(--mut);padding:6px 10px;border-radius:10px;font-size:14px}
 .pa.on{color:#ff5d73}.pa:active{background:var(--card2)}
 .cm{display:flex;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line)}.cm.rp{padding-left:46px}
+.chero{position:relative;margin-bottom:8px}
+.ccover{height:130px;background:linear-gradient(135deg,#0b3d22,#0b1a12) center/cover}
+.chero .clogo{position:absolute;left:14px;top:90px;width:76px;height:76px;font-size:30px;border:3px solid var(--bg);background:var(--card2)}
+.cinfo{padding:46px 14px 8px}.cinfo h2{display:flex;align-items:center}
+.cstats{display:flex;gap:24px;margin:10px 0}.cstats .st{display:flex;flex-direction:column}.cstats .st b{font-size:20px}.cstats .st span{font-size:12px;color:var(--mut)}
+.vb{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--g);color:#04210f;font-size:12px;font-weight:900;margin-left:6px;flex:none}
 </style>
 </head>
 <body>
@@ -289,7 +295,7 @@ function authView(){
 }
 
 /* ---------- HOME ---------- */
-function avEl(name,url,cls){return el('div',{class:'av '+(cls||'')},url?el('img',{src:url,class:'avi',alt:'',loading:'lazy'}):ini(name));}
+function avEl(name,url,cls){return el('div',{class:'av '+(cls||'')},safeImg(url)?el('img',{src:safeImg(url),class:'avi',alt:'',loading:'lazy'}):ini(name));}
 const shortTime=d=>{const x=new Date(d);return x.toDateString()===new Date().toDateString()?hm(d):x.toLocaleDateString(undefined,{day:'numeric',month:'short'});};
 function friendBtn(f,uid,done){
   const run=async(fn,args)=>{const {error}=await sb.rpc(fn,args);if(error)alert(error.message);done();};
@@ -341,27 +347,6 @@ async function friendsView(){
   if(sent.length)P.push(el('div',{class:'sec'},el('span',{},'Sent requests')),...sent.map(f=>row(f,f.adr,friendBtn(f,f.adr.id,done))));
   box.replaceChildren(...P);
 }
-async function profileView(uid,nm){
-  stopChan();if(uid===me.id)setNav('p');
-  const box=el('div',{class:'list'},skel());
-  $app.replaceChildren(uid===me.id?hdr():el('header',{},el('button',{onclick:()=>homeView()},'←'),el('h1',{},nm||'Profile')),box);
-  const [{data:p},{data:pr},{data:f}]=await Promise.all([
-    sb.from('profiles').select('id,username,display_name,avatar_url,bio,about').eq('id',uid).single(),
-    uid===me.id?Promise.resolve({data:null}):sb.rpc('user_presence',{p_user:uid}),
-    uid===me.id?Promise.resolve({data:null}):sb.from('friendships').select('requester,addressee,status')
-      .or('and(requester.eq.'+me.id+',addressee.eq.'+uid+'),and(requester.eq.'+uid+',addressee.eq.'+me.id+')').maybeSingle()]);
-  if(!p){box.replaceChildren(el('div',{class:'empty'},'Profile not available'));return;}
-  const acts=uid===me.id?[mbtn('Edit profile',settingsView),mbtn('Help',helpView),mbtn('Logout',async()=>{await unsubPush();await sb.auth.signOut();},'r')]
-    :[friendBtn(f,uid,()=>profileView(uid,nm)),
-      mbtn('Message',async()=>{const {data:cid,error}=await sb.rpc('start_direct_chat',{other:uid});if(error)alert(error.message);else chatView(cid,p.display_name);}),
-      mbtn('Block',()=>block(uid,p.display_name),'r')];
-  box.replaceChildren(el('div',{class:'card',style:'text-align:center'},avEl(p.display_name,p.avatar_url,'big'),
-    el('h2',{style:'margin-top:8px'},p.display_name),el('div',{class:'sub'},'@'+p.username),
-    pr&&pr.visible?el('div',{class:'sub'},pr.online?'online':fmtSeen(pr.last_seen)):'',
-    p.about?el('p',{style:'margin-top:10px'},p.about):'',p.bio?el('p',{class:'sub',style:'margin-top:6px'},p.bio):'',
-    el('div',{style:'margin-top:12px'},...acts)));
-}
-
 /* ---------- CHAT ---------- */
 let msgMap={},reacts={},names={},replyTo=null,boxEl=null,isGroup=false,rbar=null,hasMore=false,lastDay='',pinBar=null,presRun=null;
 const dayLabel=d=>{const x=new Date(d),n=new Date();
@@ -680,23 +665,24 @@ async function commsView(){
       el('button',{onclick:()=>joinByCode(prompt('Paste invite link or code'))},'🔗 Join')),
     tabBar('c'),box);
   const {data,error}=await sb.from('community_members')
-    .select('community_id,role,status,communities(id,name,description)').eq('user_id',me.id);
+    .select('community_id,role,status,communities(id,name,description,avatar_url,is_verified)').eq('user_id',me.id);
   if(error){box.replaceChildren(el('div',{class:'empty'},'Error: '+error.message));return;}
   if(!data.length){box.replaceChildren(el('div',{class:'empty'},'No communities yet. Create one or join with an invite link.'));return;}
   box.replaceChildren(...data.map(d=>{const c=d.communities;
     if(!c||d.status==='pending')return el('div',{class:'row'},el('div',{class:'av'},'⏳'),
       el('div',{},el('div',{},'Join request'),el('div',{class:'sub'},'Waiting for admin approval')));
-    return el('div',{class:'row',onclick:()=>commView(c.id)},el('div',{class:'av'},ini(c.name)),
-      el('div',{},el('div',{},c.name),el('div',{class:'sub'},d.role+' · '+(c.description||'').slice(0,40))));}));
+    return el('div',{class:'row',onclick:()=>commView(c.id)},avEl(c.name,c.avatar_url),
+      el('div',{},el('div',{class:'cn'},c.name,c.is_verified?vbadge():''),el('div',{class:'sub'},d.role+' · '+(c.description||'').slice(0,40))));}));
 }
 async function commView(id){
   const box=el('div',{class:'list'},skel());
   $app.replaceChildren(el('header',{},el('button',{onclick:commsView},'←'),el('h1',{},'Community')),box);
-  const [{data:c,error},{data:mem},{data:grps},{data:myc}]=await Promise.all([
+  const [{data:c,error},{data:mem},{data:grps},{data:myc},{data:cst}]=await Promise.all([
     sb.from('communities').select('*').eq('id',id).single(),
     sb.from('community_members').select('user_id,role,status,profiles(display_name,username)').eq('community_id',id),
     sb.from('groups').select('id,name,conversation_id,invite_code,is_announcement').eq('community_id',id),
-    sb.from('conversation_members').select('conversation_id').eq('user_id',me.id)]);
+    sb.from('conversation_members').select('conversation_id').eq('user_id',me.id),
+    sb.rpc('community_stats',{p_community:id})]);
   if(error||!c){box.replaceChildren(el('div',{class:'empty'},'Not available'));return;}
   const my=(mem||[]).find(m=>m.user_id===me.id)||{};
   const mgr=['owner','admin'].includes(my.role),adm=mgr||my.role==='moderator';
@@ -705,7 +691,16 @@ async function commView(id){
   const sec=(t,b)=>el('div',{class:'sec'},el('span',{},t),b||'');
   const mb=(t,f,cls)=>el('button',{class:'mb '+(cls||''),onclick:e=>{e.stopPropagation();f();}},t);
   const cm=(uid)=>({community_id:id,user_id:uid});
-  const P=[el('div',{class:'card'},el('h2',{},c.name),el('div',{class:'sub'},c.description||'No description'))];
+  const img=kind=>pickImage(3,async f=>{const u=await uploadPublic(f,'comm-'+kind);if(!u)return;
+    const {error}=await sb.from('communities').update(kind==='cover'?{cover_url:u}:{avatar_url:u}).eq('id',id);if(error)alert(error.message);else reload();});
+  const P=[el('div',{class:'chero'},coverEl(c.cover_url),avEl(c.name,c.avatar_url,'big clogo'),
+    el('div',{class:'cinfo'},el('h2',{},c.name,c.is_verified?vbadge():''),
+      el('div',{class:'sub'},c.description||'No description'),
+      el('div',{class:'cstats'},stat3(cst?cst.members:null,'Members'),stat3(cst?cst.online:null,'Online'),stat3((grps||[]).length,'Groups')),
+      mgr?el('div',{},mb('Change logo',()=>img('avatar')),mb('Change banner',()=>img('cover')),
+        mb('Edit info',async()=>{const n=(prompt('Community name',c.name)||'').trim();if(n.length<2)return;
+          const d=(prompt('Description',c.description||'')||'').trim()||null;
+          const {error}=await sb.from('communities').update({name:n,description:d}).eq('id',id);if(error)alert(error.message);else reload();})):''))];
   if(adm){
     P.push(sec('Invite link'),el('div',{class:'row'},el('div',{class:'sub',style:'flex:1;word-break:break-all'},linkOf(c.invite_code)),
       mb('Copy',()=>navigator.clipboard.writeText(linkOf(c.invite_code)).then(()=>alert('Link copied')))));
@@ -895,7 +890,7 @@ async function settingsView(){
   const bio=el('input',{value:p.bio||'',maxLength:300,placeholder:'Bio'});
   const ab=el('input',{value:p.about||'',maxLength:140,placeholder:'About'});
   const note=el('div',{class:'sub'});
-  const av=el('div',{class:'av big'},p.avatar_url?el('img',{src:p.avatar_url,class:'avi',alt:''}):ini(p.display_name));
+  const av=el('div',{class:'av big'},safeImg(p.avatar_url)?el('img',{src:safeImg(p.avatar_url),class:'avi',alt:''}):ini(p.display_name));
   const fi=el('input',{type:'file',class:'hide',accept:'image/jpeg,image/png,image/webp',onchange:async()=>{
     const f=fi.files[0];fi.value='';if(!f)return;
     if(f.size>2*1024*1024){alert('Max picture size is 2 MB');return;}
@@ -916,7 +911,7 @@ async function settingsView(){
   if(navigator.storage&&navigator.storage.estimate)navigator.storage.estimate().then(e=>{stor.textContent='App is using '+((e.usage||0)/1048576).toFixed(1)+' MB of '+((e.quota||0)/1048576).toFixed(0)+' MB on this device';});
   $app.replaceChildren(el('header',{},el('button',{onclick:homeView},'←'),el('h1',{},'Settings')),
     el('div',{class:'list'},
-      el('div',{class:'card'},el('div',{class:'row0'},av,mbtn('Change photo',()=>fi.click()),fi),dn,bio,ab,
+      el('div',{class:'card'},el('div',{class:'row0'},av,mbtn('Change photo',()=>fi.click()),fi,mbtn('Change cover',()=>pickImage(3,async f=>{const u=await uploadPublic(f,'cover');if(!u)return;const {error}=await sb.from('profiles').update({cover_url:u}).eq('id',me.id);if(error)alert(error.message);else toast('Cover updated');}))),dn,bio,ab,
         mbtn('Save profile',async()=>{const {error}=await sb.from('profiles').update({display_name:dn.value.trim()||p.username,bio:bio.value.trim()||null,about:ab.value.trim()||null}).eq('id',me.id);
           note.textContent=error?error.message:'Saved ✓';}),note),
       p.role==='super_admin'?el('div',{class:'card'},mbtn('🛡 Admin dashboard',adminView)):'',el('div',{class:'sec'},el('span',{},'Privacy')),el('div',{class:'card'},el('div',{class:'sub'},'Who can see my last seen and online status'),lsp),
@@ -984,12 +979,15 @@ async function aUsers(box){
   q.oninput=draw;draw();box.replaceChildren(el('div',{class:'search'},q),list);
 }
 async function aComms(box){
-  const {data,error}=await sb.from('communities').select('id,name,is_suspended,profiles(display_name)')
+  const {data,error}=await sb.from('communities').select('id,name,is_suspended,is_verified,profiles(display_name)')
     .order('created_at',{ascending:false}).limit(200);
   if(error)throw error;
   if(!data.length){box.replaceChildren(el('div',{class:'empty'},'No communities'));return;}
   box.replaceChildren(...data.map(c=>el('div',{class:'row'},el('div',{class:'av'},ini(c.name)),
-    el('div',{style:'flex:1'},el('div',{},c.name+(c.is_suspended?' ⛔':'')),el('div',{class:'sub'},'Owner: '+(c.profiles?.display_name||'—'))),
+    el('div',{style:'flex:1'},el('div',{},c.name+(c.is_verified?' ✅':'')+(c.is_suspended?' ⛔':'')),el('div',{class:'sub'},'Owner: '+(c.profiles?.display_name||'—'))),
+    mbtn(c.is_verified?'Unverify':'Verify',async()=>{
+      const {error}=await sb.from('communities').update({is_verified:!c.is_verified}).eq('id',c.id);
+      if(error)alert(error.message);else adminView();}),
     mbtn(c.is_suspended?'Unsuspend':'Suspend',async()=>{
       const {error}=await sb.from('communities').update({is_suspended:!c.is_suspended}).eq('id',c.id);
       if(error)alert(error.message);else adminView();}),
@@ -1234,8 +1232,6 @@ let myProf=null,shellBuilt=false;
 const nb=(k,i,l,f)=>el('button',{class:'nb nb-'+k,onclick:f},iconEl(i),el('span',{class:'nl'},l));
 function setNav(k){document.body.dataset.nav=k;
   document.querySelectorAll('.nb').forEach(b=>b.classList.toggle('on',b.classList.contains('nb-'+k)));}
-function globalSearch(t){homeView();setTimeout(()=>{const q=$app.querySelector('.search input');
-  if(q){q.value=t;q.dispatchEvent(new Event('input'));}},60);}
 function updateMe(){
   const p=myProf;if(!p)return;
   const ub=document.getElementById('ub'),sp=document.getElementById('sprof');
@@ -1460,7 +1456,7 @@ async function feedList(box,opt){
   let before=null,first=true;
   async function page(){
     more.disabled=true;
-    const {data,error}=await sb.rpc('feed_posts',{p_filter:opt.filter||'all',p_community:opt.community||null,p_before:before,p_limit:15});
+    const {data,error}=await sb.rpc('feed_posts',{p_filter:opt.filter||'all',p_community:opt.community||null,p_author:opt.author||null,p_before:before,p_limit:15});
     if(first){box.replaceChildren(wrap);first=false;}
     if(error){wrap.append(el('div',{class:'empty'},'Error: '+error.message));more.remove();return;}
     if(!data.length&&!wrap.children.length){wrap.append(el('div',{class:'empty'},opt.empty||'No posts yet. Add friends and write the first post!'));more.remove();return;}
@@ -1528,6 +1524,95 @@ async function dashView(){
       el('div',{class:'bt'},el('span',{class:'g'},'CHAT'),'VERSE'),el('div',{class:'bs'},'Connect • Chat • Share • Grow Together'))),
     chips,wrap);
   show('all');updateFriendBadge();
+}
+
+/* ---------- PHASE 3: profile, community pages, search ---------- */
+const safeImg=u=>typeof u==='string'&&u.startsWith(SB_URL+'/storage/v1/object/public/avatars/')?u:null;
+const vbadge=()=>el('span',{class:'vb',title:'Verified'},'✓');
+function pickImage(maxMB,done){
+  const fi=el('input',{type:'file',accept:'image/jpeg,image/png,image/webp',class:'hide',onchange:()=>{
+    const f=fi.files[0];fi.remove();if(!f)return;
+    if(f.size>maxMB*1048576){alert('Max image size is '+maxMB+' MB');return;}
+    done(f);}});
+  document.body.append(fi);fi.click();
+}
+async function uploadPublic(f,tag){
+  const path=me.id+'/'+tag+'-'+Date.now()+'.'+((f.type.split('/')[1]||'jpg').replace(/[^a-z]/g,''));
+  const {error}=await sb.storage.from('avatars').upload(path,f,{contentType:f.type});
+  if(error){alert(error.message);return null;}
+  return sb.storage.from('avatars').getPublicUrl(path).data.publicUrl;
+}
+function coverEl(url){const c=el('div',{class:'ccover'});const u=safeImg(url);if(u)c.style.backgroundImage='url("'+u+'")';return c;}
+
+async function profileView(uid,nm){
+  stopChan();if(uid===me.id)setNav('p');
+  const box=el('div',{class:'list'},skel());
+  $app.replaceChildren(uid===me.id?hdr():el('header',{},el('button',{onclick:()=>homeView()},'←'),el('h1',{},nm||'Profile')),box);
+  const [{data:p},{data:pr},{data:f}]=await Promise.all([
+    sb.from('profiles').select('id,username,display_name,avatar_url,cover_url,bio,about,created_at').eq('id',uid).single(),
+    uid===me.id?Promise.resolve({data:null}):sb.rpc('user_presence',{p_user:uid}),
+    uid===me.id?Promise.resolve({data:null}):sb.from('friendships').select('requester,addressee,status')
+      .or('and(requester.eq.'+me.id+',addressee.eq.'+uid+'),and(requester.eq.'+uid+',addressee.eq.'+me.id+')').maybeSingle()]);
+  if(!p){box.replaceChildren(el('div',{class:'empty'},'Profile not available'));return;}
+  const acts=uid===me.id?[mbtn('Edit profile',settingsView),mbtn('Help',helpView),mbtn('Logout',async()=>{await unsubPush();await sb.auth.signOut();},'r')]
+    :[friendBtn(f,uid,()=>profileView(uid,nm)),
+      mbtn('Message',async()=>{const {data:cid,error}=await sb.rpc('start_direct_chat',{other:uid});if(error)alert(error.message);else chatView(cid,p.display_name);}),
+      mbtn('Block',()=>block(uid,p.display_name),'r')];
+  const mine=el('div',{}),fb=el('div',{});
+  box.replaceChildren(
+    el('div',{class:'chero'},coverEl(p.cover_url),avEl(p.display_name,p.avatar_url,'big clogo'),
+      el('div',{class:'cinfo'},el('h2',{},p.display_name),
+        el('div',{class:'sub'},'@'+p.username+' · Joined '+new Date(p.created_at).toLocaleDateString(undefined,{month:'long',year:'numeric'})),
+        pr&&pr.visible?el('div',{class:'sub'},pr.online?'🟢 online':fmtSeen(pr.last_seen)):'',
+        p.about?el('p',{style:'margin-top:10px'},p.about):'',p.bio?el('p',{class:'sub',style:'margin-top:6px'},p.bio):'',
+        el('div',{style:'margin-top:12px'},...acts))),
+    mine,el('div',{class:'sec'},el('span',{},'Posts')),fb);
+  feedList(fb,{author:uid,empty:uid===me.id?'You have not posted yet.':'No posts to show. Posts are visible to friends.'});
+  if(uid===me.id){
+    const [{data:cm},model]=await Promise.all([
+      sb.from('community_members').select('communities(id,name,avatar_url,is_verified)').eq('user_id',me.id).eq('status','active'),getConvModel(false)]);
+    const comms=(cm||[]).map(x=>x.communities).filter(Boolean),groups=Array.isArray(model)?model.filter(c=>c.g):[];
+    mine.replaceChildren(el('div',{class:'sec'},el('span',{},'My communities ('+comms.length+')')),
+      ...comms.map(c=>el('div',{class:'row',onclick:()=>commView(c.id)},avEl(c.name,c.avatar_url),el('div',{class:'cn'},c.name,c.is_verified?vbadge():''))),
+      el('div',{class:'sec'},el('span',{},'My groups ('+groups.length+')')),
+      ...groups.map(g=>el('div',{class:'row',onclick:()=>chatView(g.id,g.nm)},avEl(g.nm,null),el('div',{class:'cn'},g.nm))));
+  }
+}
+
+/* global search */
+function globalSearch(t){searchView(t);}
+async function searchView(term){
+  stopChan();setNav('search');
+  const inp=el('input',{placeholder:'Search people, groups, communities, messages, posts…',value:term||''});
+  const out=el('div',{class:'list'},el('div',{class:'empty'},'Type at least 2 letters'));
+  $app.replaceChildren(el('header',{},el('button',{onclick:()=>dashView()},'←'),el('div',{style:'flex:1;min-width:0'},inp)),out);
+  let t,seq=0;
+  const sec=(l,rows)=>rows.length?[el('div',{class:'sec'},el('span',{},l+' ('+rows.length+')')),...rows]:[];
+  const snip=(x,n)=>(x||'').slice(0,n||80);
+  const run=async()=>{
+    const q=inp.value.trim();
+    if(q.length<2){out.replaceChildren(el('div',{class:'empty'},'Type at least 2 letters'));return;}
+    const my=++seq;out.replaceChildren(skel(4));
+    const {data,error}=await sb.rpc('global_search',{p_q:q});
+    if(my!==seq)return;
+    if(error){out.replaceChildren(el('div',{class:'empty'},'Error: '+error.message));return;}
+    const R=[
+      ...sec('People',data.users.map(u=>el('div',{class:'row',onclick:()=>profileView(u.id,u.display_name)},avEl(u.display_name,u.avatar_url),
+        el('div',{style:'flex:1;min-width:0'},el('div',{class:'cn'},u.display_name),el('div',{class:'sub'},'@'+u.username))))),
+      ...sec('Groups',data.groups.map(g=>el('div',{class:'row',onclick:()=>{
+          if(g.member)openConv(g.conversation_id);else if(g.community_id)commView(g.community_id);else toast('You are not a member of this group');}},
+        avEl(g.name,null),el('div',{style:'flex:1;min-width:0'},el('div',{class:'cn'},'👥 '+g.name),el('div',{class:'sub'},g.member?'Your group':'Open its community to join'))))),
+      ...sec('Communities',data.communities.map(c=>el('div',{class:'row',onclick:()=>commView(c.id)},avEl(c.name,c.avatar_url),
+        el('div',{class:'cn'},c.name,c.is_verified?vbadge():'')))),
+      ...sec('Messages',data.messages.map(m=>el('div',{class:'row',onclick:()=>openConv(m.conversation_id)},avEl(m.sender,null),
+        el('div',{style:'flex:1;min-width:0'},el('div',{class:'cn'},m.sender),el('div',{class:'sub pv'},snip(m.body))),el('div',{class:'sub'},shortTime(m.created_at))))),
+      ...sec('Posts',data.posts.map(p=>el('div',{class:'row',onclick:()=>postView(p.id)},avEl(p.author,null),
+        el('div',{style:'flex:1;min-width:0'},el('div',{class:'cn'},p.author),el('div',{class:'sub pv'},snip(p.body))),el('div',{class:'sub'},shortTime(p.created_at)))))];
+    out.replaceChildren(...(R.length?R:[el('div',{class:'empty'},'No results for “'+q+'”')]));
+  };
+  inp.oninput=()=>{clearTimeout(t);t=setTimeout(run,350);};
+  inp.onkeydown=e=>{if(e.key==='Enter'){clearTimeout(t);run();}};
+  if(term)run();setTimeout(()=>inp.focus(),60);
 }
 
 /* ---------- BOOT ---------- */
