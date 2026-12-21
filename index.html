@@ -356,6 +356,42 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--g);box-s
 .hero{border-bottom:1px solid rgba(var(--gr),.4)}
 ::-webkit-scrollbar{width:6px;height:6px}::-webkit-scrollbar-thumb{background:rgba(var(--gr),.4);border-radius:3px}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+/* ===== update 21: spacing, menus and fluid sizes for every screen ===== */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{font-size:clamp(13.5px,3.7vw,16px)}
+#shell{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+:focus-visible{outline:2px solid var(--g);outline-offset:2px}
+.mb{margin:4px 6px 4px 0;padding:.5em .95em;font-size:.94em;border-radius:12px;line-height:1.25}
+.row .mb,.row0 .mb{margin:0 0 0 6px}
+.btnrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:10px;margin-top:12px}
+.btnrow .mb{margin:0;padding:.7em .5em;display:flex;align-items:center;justify-content:center;text-align:center}
+.menu{margin:8px 12px;border:1px solid rgba(var(--gr),.4);border-radius:18px;overflow:hidden;background:var(--cardt);box-shadow:0 0 14px rgba(var(--gr),calc(var(--ga)*.5))}
+.mi{display:flex;align-items:center;gap:12px;padding:13px 14px;border-bottom:1px solid var(--line);cursor:pointer}
+.mi:last-child{border-bottom:0}.mi:hover{background:rgba(var(--gr),.08)}
+.mic{width:34px;height:34px;flex:none;display:grid;place-items:center;border-radius:10px;background:rgba(var(--gr),.14);font-size:18px}
+.ml{font-weight:600}.chev{color:var(--mut);font-size:22px;flex:none}
+.mi.danger .ml{color:#ff6b6b}.mi.danger .mic{background:rgba(255,80,80,.14)}
+@media(max-width:767px){
+  header{padding:8px 12px;padding-top:calc(8px + env(safe-area-inset-top,0px))}
+  header h1{font-size:17px}
+  .row{padding:9px 12px;gap:10px}#app .row{margin:6px 10px}
+  .av{width:40px;height:40px;font-size:15px}.av.big{width:60px;height:60px;font-size:24px}.av.sm{width:30px;height:30px;font-size:13px}
+  .card{margin:8px 10px;padding:12px}.menu{margin:8px 10px}
+  .ccover{height:104px}.chero .clogo{width:62px;height:62px;top:72px;left:12px}.cinfo{padding:38px 12px 8px}
+  .banner{margin:10px;padding:14px;gap:10px}.bt{font-size:24px}.bw{font-size:14px}.bbub{width:48px;height:48px}.bs{font-size:12px}
+  .sec{padding:12px 14px 4px;font-size:12px}
+  .chip{padding:6px 11px;font-size:13px}.btn{padding:10px;font-size:15px}
+  #bnav .nb{padding:5px 0 3px;font-size:10px}#bnav .nb svg{width:20px;height:20px}#bnav .nb.on{margin:3px 2px}
+  .compose{padding:6px}.compose button{width:40px;height:40px;flex:none;font-size:17px}.compose .ic{width:34px;font-size:20px}
+  .b{font-size:14.5px;padding:7px 10px}.mic{width:30px;height:30px;font-size:16px}.mi{padding:11px 12px}
+  .post{margin:8px 10px;padding:10px}.dcard{margin:8px 10px}
+  .idbig{font-size:20px}
+}
+@media(max-width:340px){body{font-size:13px}#bnav .nl{display:none}.mb{padding:.45em .7em}.banner .bbub{display:none}}
+@media(max-height:480px) and (orientation:landscape){
+  header{padding:4px 12px}.ccover{height:80px}#bnav .nb{flex-direction:row;gap:6px;justify-content:center;padding:4px 0}
+  .compose{padding:4px}.sheet{max-height:92vh}}
+@media(min-width:1920px){body{font-size:17px}#cols{max-width:2200px;margin:0 auto;width:100%}}
 </style>
 </head>
 <body>
@@ -853,15 +889,7 @@ async function commView(id){
     el('div',{class:'cinfo'},el('h2',{},c.name,c.is_verified?vbadge():''),
       el('div',{class:'sub'},c.description||'No description'),
       el('div',{class:'cstats'},stat3(cst?cst.members:null,'Members'),stat3(cst?cst.online:null,'Online'),stat3((grps||[]).length,'Groups')),
-      mgr?el('div',{},mb('Change logo',()=>img('avatar')),mb('Change banner',()=>img('cover')),
-        mb('Visibility: '+(c.is_public?'Public':'Private'),async()=>{
-          if(!c.is_public&&!await askYes('Make this community public? Anyone can find it in Explore and see its name, logo, description and member count. Posts, groups and chats stay private to members.',{ok:'Make public',danger:false}))return;
-          const {error}=await sb.from('communities').update({is_public:!c.is_public}).eq('id',id);if(error)alert(error.message);else reload();}),
-        mb('Category: '+(c.category?catLabel(c.category).replace(/^\S+\s/,''):'none'),()=>menu(CATS.filter(x=>x[0]).map(([k,l])=>[(c.category===k?'✓ ':'')+l,async()=>{
-          const {error}=await sb.from('communities').update({category:k}).eq('id',id);if(error)alert(error.message);else reload();}]))),
-        mb('Edit info',async()=>{const n=(await askText('Community name',c.name)||'').trim();if(n.length<2)return;
-          const d=(await askText('Description',c.description||'')||'').trim()||null;
-          const {error}=await sb.from('communities').update({name:n,description:d}).eq('id',id);if(error)alert(error.message);else reload();})):''))];
+      mgr?el('div',{class:'btnrow'},mb('⚙ Manage community',()=>commManageView(id))):''))];
   if(adm){
     P.push(sec('Invite link'),el('div',{class:'row'},el('div',{class:'sub',style:'flex:1;word-break:break-all'},linkOf(c.invite_code)),
       mb('Copy',()=>navigator.clipboard.writeText(linkOf(c.invite_code)).then(()=>alert('Link copied')))));
@@ -1743,41 +1771,6 @@ async function uploadPublic(f,tag){
 }
 function coverEl(url){const c=el('div',{class:'ccover'});const u=safeImg(url);if(u)c.style.backgroundImage='url("'+u+'")';return c;}
 
-async function profileView(uid,nm){
-  stopChan();if(uid===me.id)setNav('p');
-  const box=el('div',{class:'list'},skel());
-  $app.replaceChildren(uid===me.id?hdr():el('header',{},el('button',{onclick:()=>homeView()},'←'),el('h1',{},nm||'Profile')),box);
-  const [{data:p},{data:pr},{data:f}]=await Promise.all([
-    sb.from('profiles').select('id,username,display_name,avatar_url,cover_url,bio,about,created_at,chat_id').eq('id',uid).single(),
-    uid===me.id?Promise.resolve({data:null}):sb.rpc('user_presence',{p_user:uid}),
-    uid===me.id?Promise.resolve({data:null}):sb.from('friendships').select('requester,addressee,status')
-      .or('and(requester.eq.'+me.id+',addressee.eq.'+uid+'),and(requester.eq.'+uid+',addressee.eq.'+me.id+')').maybeSingle()]);
-  if(!p){box.replaceChildren(el('div',{class:'empty'},'Profile not available'));return;}
-  const acts=uid===me.id?[mbtn('Edit profile',settingsView),mbtn('My QR & ID',myCardView),mbtn('🗂 Files & Media',()=>mediaView()),mbtn('🔐 Security',securityView),mbtn('⭐ Starred',()=>starredView()),mbtn('Help',helpView),mbtn('Logout',async()=>{await unsubPush();await sb.auth.signOut();},'r')]
-    :[friendBtn(f,uid,()=>profileView(uid,nm)),
-      mbtn('Message',async()=>{const {data:cid,error}=await sb.rpc('start_direct_chat',{other:uid});if(error)alert(error.message);else chatView(cid,p.display_name);}),
-      mbtn('Block',()=>block(uid,p.display_name),'r')];
-  const mine=el('div',{}),fb=el('div',{});
-  box.replaceChildren(
-    el('div',{class:'chero'},coverEl(p.cover_url),avEl(p.display_name,p.avatar_url,'big clogo'),
-      el('div',{class:'cinfo'},el('h2',{},p.display_name),
-        el('div',{class:'sub'},'@'+p.username+' · Joined '+new Date(p.created_at).toLocaleDateString(undefined,{month:'long',year:'numeric'})),
-        uid===me.id?el('div',{class:'sub'},'ID: '+p.chat_id):'',
-        pr&&pr.visible?el('div',{class:'sub'},pr.online?'🟢 online':fmtSeen(pr.last_seen)):'',
-        p.about?el('p',{style:'margin-top:10px'},p.about):'',p.bio?el('p',{class:'sub',style:'margin-top:6px'},p.bio):'',
-        el('div',{style:'margin-top:12px'},...acts))),
-    mine,el('div',{class:'sec'},el('span',{},'Posts')),fb);
-  feedList(fb,{author:uid,empty:uid===me.id?'You have not posted yet.':'No posts to show. Posts are visible to friends.'});
-  if(uid===me.id){
-    const [{data:cm},model]=await Promise.all([
-      sb.from('community_members').select('communities(id,name,avatar_url,is_verified)').eq('user_id',me.id).eq('status','active'),getConvModel(false)]);
-    const comms=(cm||[]).map(x=>x.communities).filter(Boolean),groups=Array.isArray(model)?model.filter(c=>c.g):[];
-    mine.replaceChildren(el('div',{class:'sec'},el('span',{},'My communities ('+comms.length+')')),
-      ...comms.map(c=>el('div',{class:'row',onclick:()=>commView(c.id)},avEl(c.name,c.avatar_url),el('div',{class:'cn'},c.name,c.is_verified?vbadge():''))),
-      el('div',{class:'sec'},el('span',{},'My groups ('+groups.length+')')),
-      ...groups.map(g=>el('div',{class:'row',onclick:()=>chatView(g.id,g.nm)},avEl(g.nm,null),el('div',{class:'cn'},g.nm))));
-  }
-}
 
 /* global search */
 function globalSearch(t){searchView(t);}
@@ -2032,7 +2025,7 @@ async function myCardView(){
     el('div',{class:'list'},el('div',{class:'card',style:'text-align:center'},avEl(p.display_name,p.avatar_url,'big'),
       el('h2',{style:'margin-top:8px'},p.display_name),el('div',{class:'sub'},'@'+p.username),
       el('div',{class:'idbig'},p.chat_id),qrBox,
-      el('div',{style:'margin-top:12px'},mbtn('Copy ID',()=>copy(p.chat_id,'ID copied')),mbtn('Copy link',()=>copy(link,'Link copied')),
+      el('div',{class:'btnrow'},mbtn('Copy ID',()=>copy(p.chat_id,'ID copied')),mbtn('Copy link',()=>copy(link,'Link copied')),
         mbtn('Share',async()=>{if(navigator.share){try{await navigator.share({title:'CHATVERSE',text:'Add me on CHATVERSE. My ID: '+p.chat_id,url:link});}catch(e){}}else copy(link,'Link copied');}),
         mbtn('Scan QR',scanQR)),
       el('div',{class:'sub',style:'margin-top:10px'},'Anyone who scans this code or opens your link can send you a friend request.'))));
@@ -2180,7 +2173,7 @@ async function qrDialog(title,text){
   catch(e){qb.replaceChildren(el('div',{class:'sub'},'QR code could not load. Use the link instead.'));}
 }
 function linkButtons(link,title){
-  return el('div',{},
+  return el('div',{class:'btnrow'},
     mbtn('Copy',()=>{try{navigator.clipboard.writeText(link);toast('Link copied');}catch(e){askText('Copy this link',link);}}),
     mbtn('Share',async()=>{if(navigator.share){try{await navigator.share({title:'CHATVERSE',text:'Join '+title+' on CHATVERSE',url:link});}catch(e){}}
       else{try{await navigator.clipboard.writeText(link);toast('Link copied');}catch(e){askText('Copy this link',link);}}}),
@@ -2231,7 +2224,7 @@ async function groupInfo(cid,gid,title){
   const P=[el('div',{class:'card'},avEl(g.name,g.avatar_url,'big'),el('h2',{style:'margin-top:8px'},g.name),
     el('div',{class:'sub'},g.description||'No description'),
     owner?el('div',{class:'sub',style:'margin-top:4px'},'👑 Owner: '+(owner.profiles?owner.profiles.display_name:'')):'',
-    isAd?el('div',{style:'margin-top:8px'},
+    isAd?el('div',{class:'btnrow'},
       mbtn('Change photo',()=>pickImage(3,async f=>{const u=await uploadPublic(f,'group');if(!u)return;upd({avatar_url:u});})),
       mbtn('Edit',async()=>{const n=((await askText('Group name',g.name))||'').trim();if(n.length<2)return;
         const d=((await askText('Description',g.description||'',{multiline:true}))||'').trim()||null;upd({name:n,description:d});})):'')];
@@ -2247,7 +2240,7 @@ async function groupInfo(cid,gid,title){
       row('Welcome message',g.welcome_message?g.welcome_message.slice(0,60):'Not set',mbtn('Edit',async()=>{const v=await askText('Welcome message',g.welcome_message||'',{multiline:true,max:300});if(v!==null)upd({welcome_message:v.trim()||null},'Welcome message saved');})));
     P.push(el('div',{class:'sec'},el('span',{},'Invite links')),
       el('div',{class:'card'},el('div',{class:'sub',style:'word-break:break-all;margin-bottom:6px'},groupLink(g.invite_code)),linkButtons(groupLink(g.invite_code),g.name),
-        el('div',{style:'margin-top:8px'},
+        el('div',{class:'btnrow'},
           mbtn('＋ Temporary link',()=>menu([['1 hour',1],['24 hours',24],['7 days',168]].map(([l,h])=>['Expires in '+l,()=>menu([['1 person',1],['10 people',10],['Unlimited',0]].map(([ul,u])=>['Can be used by '+ul,async()=>{
             const {data:c,error}=await sb.rpc('create_group_invite',{p_conversation:cid,p_hours:h,p_max_uses:u});
             if(error){alert(error.message);return;}
@@ -2493,6 +2486,73 @@ function mutedBox(){
     b.replaceChildren(...(l.length?l.map(c=>el('div',{class:'row0'},el('span',{style:'flex:1'},(c.g?'👥 ':'💬 ')+c.nm),
       mbtn('Unmute',async()=>{await sb.from('conversation_members').update({muted:false}).match({conversation_id:c.id,user_id:me.id});c.muted=false;fill();refreshListsSoon();}))):[el('div',{class:'sub'},'No muted chats')]));};
   b.append(el('div',{class:'sub'},'Loading…'));getConvModel(false).then(fill);return b;
+}
+
+/* ---------- MENUS, PROFILE AND COMMUNITY MANAGE (update 21) ---------- */
+const secT=t=>el('div',{class:'sec'},el('span',{},t));
+function menuRows(items){
+  return el('div',{class:'menu'},items.map(([ic,l,sub,f,cls])=>el('div',{class:'mi'+(cls?' '+cls:''),onclick:f},
+    el('span',{class:'mic'},ic),el('div',{style:'flex:1;min-width:0'},el('div',{class:'ml'},l),sub?el('div',{class:'sub'},sub):''),el('span',{class:'chev'},'›'))));
+}
+async function profileView(uid,nm){
+  stopChan();if(uid===me.id)setNav('p');
+  const self=uid===me.id;
+  const box=el('div',{class:'list'},skel());
+  $app.replaceChildren(self?hdr():el('header',{},el('button',{onclick:()=>homeView()},'←'),el('h1',{},nm||'Profile')),box);
+  const [{data:p},{data:pr},{data:f}]=await Promise.all([
+    sb.from('profiles').select('id,username,display_name,avatar_url,cover_url,bio,about,created_at,chat_id,role').eq('id',uid).single(),
+    self?Promise.resolve({data:null}):sb.rpc('user_presence',{p_user:uid}),
+    self?Promise.resolve({data:null}):sb.from('friendships').select('requester,addressee,status')
+      .or('and(requester.eq.'+me.id+',addressee.eq.'+uid+'),and(requester.eq.'+uid+',addressee.eq.'+me.id+')').maybeSingle()]);
+  if(!p){box.replaceChildren(el('div',{class:'empty'},'Profile not available'));return;}
+  const mine=el('div',{}),fb=el('div',{});
+  const P=[el('div',{class:'chero'},coverEl(p.cover_url),avEl(p.display_name,p.avatar_url,'big clogo'),
+    el('div',{class:'cinfo'},el('h2',{},p.display_name,p.role==='super_admin'?vbadge():''),
+      el('div',{class:'sub'},'@'+p.username+' · Joined '+new Date(p.created_at).toLocaleDateString(undefined,{month:'long',year:'numeric'})),
+      self?el('div',{class:'sub'},'ID: '+p.chat_id):'',
+      pr&&pr.visible?el('div',{class:'sub'},pr.online?'🟢 online':fmtSeen(pr.last_seen)):'',
+      p.about?el('p',{style:'margin-top:10px'},p.about):'',p.bio?el('p',{class:'sub',style:'margin-top:6px'},p.bio):'',
+      self?'':el('div',{class:'btnrow'},friendBtn(f,uid,()=>profileView(uid,nm)),
+        mbtn('💬 Message',async()=>{const {data:cid,error}=await sb.rpc('start_direct_chat',{other:uid});if(error)alert(error.message);else chatView(cid,p.display_name);}),
+        mbtn('🚫 Block',()=>block(uid,p.display_name),'r'))))];
+  if(self)P.push(
+    secT('Account'),menuRows([['✏️','Edit profile','Name, bio, photo, cover',()=>settingsView()],['📱','My QR & ID',p.chat_id,()=>myCardView()],
+      ['🔐','Privacy & Security','Devices, logins, password',()=>securityView()],['⚙️','Settings','Theme, notifications, privacy',()=>settingsView()]]),
+    secT('Your content'),menuRows([['🗂','Files & Media','Photos, videos, files, links',()=>mediaView()],['⭐','Starred messages',null,()=>starredView()]]),
+    secT('Support'),menuRows([['❓','Help & Support',null,()=>helpView()],['🚪','Log out',null,async()=>{await unsubPush();await sb.auth.signOut();},'danger']]),mine);
+  P.push(secT('Posts'),fb);
+  box.replaceChildren(...P);
+  feedList(fb,{author:uid,empty:self?'You have not posted yet.':'No posts to show. Posts are visible to friends.'});
+  if(self){
+    const [{data:cm},model]=await Promise.all([
+      sb.from('community_members').select('communities(id,name,avatar_url,is_verified)').eq('user_id',me.id).eq('status','active'),getConvModel(false)]);
+    const comms=(cm||[]).map(x=>x.communities).filter(Boolean),groups=Array.isArray(model)?model.filter(c=>c.g):[];
+    mine.replaceChildren(secT('My communities ('+comms.length+')'),
+      ...comms.map(c=>el('div',{class:'row',onclick:()=>commView(c.id)},avEl(c.name,c.avatar_url),el('div',{class:'cn'},c.name,c.is_verified?vbadge():''))),
+      secT('My groups ('+groups.length+')'),
+      ...groups.map(g=>el('div',{class:'row',onclick:()=>chatView(g.id,g.nm)},avEl(g.nm,null),el('div',{class:'cn'},g.nm))));
+  }
+}
+async function commManageView(id){
+  stopChan();setNav('c');
+  const box=el('div',{class:'list'},skel(4));
+  $app.replaceChildren(el('header',{},el('button',{onclick:()=>commView(id)},'←'),el('h1',{},'Manage community')),box);
+  const {data:c}=await sb.from('communities').select('*').eq('id',id).single();
+  if(!c){box.replaceChildren(el('div',{class:'empty'},'Not available'));return;}
+  const upd=async(patch,msg)=>{const {error}=await sb.from('communities').update(patch).eq('id',id);if(error)alert(error.message);else{if(msg)toast(msg);commManageView(id);}};
+  const img=kind=>pickImage(3,async f=>{const u=await uploadPublic(f,'comm-'+kind);if(!u)return;upd(kind==='cover'?{cover_url:u}:{avatar_url:u},'Updated');});
+  box.replaceChildren(
+    el('div',{class:'card',style:'text-align:center'},avEl(c.name,c.avatar_url,'big'),el('h2',{style:'margin-top:8px'},c.name,c.is_verified?vbadge():''),
+      el('div',{class:'sub'},c.description||'No description')),
+    secT('Appearance'),menuRows([['🖼','Change logo',null,()=>img('avatar')],['🏞','Change banner',null,()=>img('cover')],
+      ['✏️','Edit name and description',null,async()=>{const n=((await askText('Community name',c.name))||'').trim();if(n.length<2)return;
+        const d=((await askText('Description',c.description||'',{multiline:true}))||'').trim()||null;upd({name:n,description:d},'Saved');}]]),
+    secT('Visibility and joining'),menuRows([
+      ['🌍','Public in Explore',c.is_public?'On · anyone can find it':'Off · private',async()=>{
+        if(!c.is_public&&!await askYes('Make this community public? Anyone can find it in Explore and see its name, logo, description and member count. Posts, groups and chats stay private to members.',{ok:'Make public',danger:false}))return;
+        upd({is_public:!c.is_public});}],
+      ['🏷','Category',c.category?catLabel(c.category):'Not set',()=>menu(CATS.filter(x=>x[0]).map(([k,l])=>[(c.category===k?'✓ ':'')+l,()=>upd({category:k})]))],
+      ['✅','Admin approval for new members',c.requires_approval?'On':'Off',()=>upd({requires_approval:!c.requires_approval})]]));
 }
 
 /* ---------- BOOT ---------- */
