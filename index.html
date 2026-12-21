@@ -293,6 +293,10 @@ img,video,canvas{max-width:100%}
 #bnav .navb{position:absolute;top:3px;left:calc(50% + 6px)}
 #side .navb{margin-left:auto}
 a.mb{display:inline-block;text-decoration:none;color:#04210f}
+.dcard{background:var(--card);border:1px solid var(--line);border-radius:16px;margin:10px 12px;overflow:hidden;cursor:pointer}
+.dcov{height:64px;background:linear-gradient(135deg,#0b3d22,#0b1a12) center/cover}
+.dbody{display:flex;gap:10px;align-items:flex-start;padding:12px}
+.dd{font-size:14px;margin-top:4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 </style>
 </head>
 <body>
@@ -756,7 +760,7 @@ async function commsView(){
         const {data:id,error}=await sb.rpc('create_community',{p_name:n,p_desc:d});
         if(error){alert(error.message);return;}commView(id);}},'＋ New'),
       el('button',{onclick:async()=>joinByCode(await askText('Paste invite link or code'))},'🔗 Join')),
-    tabBar('c'),box);
+    tabBar('c'),commSeg('my'),box);
   const {data,error}=await sb.from('community_members')
     .select('community_id,role,status,communities(id,name,description,avatar_url,is_verified)').eq('user_id',me.id);
   if(error){box.replaceChildren(el('div',{class:'empty'},friendly(error.message)));return;}
@@ -791,6 +795,11 @@ async function commView(id){
       el('div',{class:'sub'},c.description||'No description'),
       el('div',{class:'cstats'},stat3(cst?cst.members:null,'Members'),stat3(cst?cst.online:null,'Online'),stat3((grps||[]).length,'Groups')),
       mgr?el('div',{},mb('Change logo',()=>img('avatar')),mb('Change banner',()=>img('cover')),
+        mb('Visibility: '+(c.is_public?'Public':'Private'),async()=>{
+          if(!c.is_public&&!await askYes('Make this community public? Anyone can find it in Explore and see its name, logo, description and member count. Posts, groups and chats stay private to members.',{ok:'Make public',danger:false}))return;
+          const {error}=await sb.from('communities').update({is_public:!c.is_public}).eq('id',id);if(error)alert(error.message);else reload();}),
+        mb('Category: '+(c.category?catLabel(c.category).replace(/^\S+\s/,''):'none'),()=>menu(CATS.filter(x=>x[0]).map(([k,l])=>[(c.category===k?'✓ ':'')+l,async()=>{
+          const {error}=await sb.from('communities').update({category:k}).eq('id',id);if(error)alert(error.message);else reload();}]))),
         mb('Edit info',async()=>{const n=(await askText('Community name',c.name)||'').trim();if(n.length<2)return;
           const d=(await askText('Description',c.description||'')||'').trim()||null;
           const {error}=await sb.from('communities').update({name:n,description:d}).eq('id',id);if(error)alert(error.message);else reload();})):''))];
@@ -1480,8 +1489,9 @@ async function homeView(f){
 const stat3=(v,l)=>el('div',{class:'st'},el('b',{},v==null?'–':String(v)),el('span',{},l));
 async function loadRight(){
   if(!me||!matchMedia('(min-width:1100px)').matches)return;
-  const [{data:st},{data:of},{data:nt}]=await Promise.all([sb.rpc('platform_stats'),sb.rpc('online_friends'),
-    sb.from('notifications').select('id,title,body,created_at').eq('user_id',me.id).neq('type','message').order('created_at',{ascending:false}).limit(5)]);
+  const [{data:st},{data:of},{data:nt},{data:sg}]=await Promise.all([sb.rpc('platform_stats'),sb.rpc('online_friends'),
+    sb.from('notifications').select('id,title,body,created_at').eq('user_id',me.id).neq('type','message').order('created_at',{ascending:false}).limit(5),
+    sb.rpc('discover_communities',{p_mode:'recommended',p_limit:3})]);
   const r=document.getElementById('right');if(!r)return;
   r.replaceChildren(
     el('div',{class:'pc'},el('h3',{},iconEl('groups'),'Community Info'),
@@ -1492,6 +1502,9 @@ async function loadRight(){
       avEl(f.name,f.avatar,'sm'),el('span',{},f.name),el('i',{class:'dot'}))):[el('div',{class:'sub'},'No friends online right now')])),
     el('div',{class:'pc'},el('h3',{},'⚡ Recent Activity'),...(nt&&nt.length?nt.map(n=>el('div',{class:'mini',onclick:()=>notifView()},
       el('div',{},el('b',{},n.title),' '+(n.body||''),el('div',{class:'sub'},ago(n.created_at))))):[el('div',{class:'sub'},'Nothing yet')])),
+    el('div',{class:'pc'},el('h3',{},'🔎 Suggested communities'),...(Array.isArray(sg)&&sg.length?sg.map(c=>el('div',{class:'mini',onclick:()=>openPublicCommunity(c)},
+      avEl(c.name,c.avatar_url,'sm'),el('div',{style:'min-width:0'},el('div',{class:'cn'},c.name,c.is_verified?vbadge():''),el('div',{class:'sub'},c.members+' members')))):[el('div',{class:'sub'},'Nothing to suggest yet')]),
+      el('button',{class:'btn',style:'margin-top:8px',onclick:()=>exploreView()},'Explore communities')),
     el('div',{class:'pc'},el('b',{},'Need help?'),el('div',{class:'sub',style:'margin:4px 0 10px'},'Guides, contact and policies.'),
       el('button',{class:'btn',onclick:()=>helpView()},'Help & Support')));
 }
@@ -2215,6 +2228,73 @@ async function groupInfo(cid,gid,title){
       isOwner?mbtn('Delete group',async()=>{if(!await askYes('Delete this group for everyone?'))return;
         const {error}=await sb.rpc('delete_group',{p_conversation:cid});if(error)alert(error.message);else homeView();},'r'):''));
   box.replaceChildren(...P);
+}
+
+/* ---------- COMMUNITY DISCOVERY (step 5) ---------- */
+const CATS=[['','All'],['gaming','🎮 Gaming'],['education','📚 Education'],['technology','💻 Technology'],['business','💼 Business'],['entertainment','🎬 Entertainment'],['other','✨ Other']];
+const MODES=[['trending','🔥 Trending'],['popular','⭐ Popular'],['recommended','🎯 For you'],['new','🆕 New']];
+const catLabel=k=>(CATS.find(x=>x[0]===k)||['',''])[1]||'Community';
+function commSeg(active){
+  const c=(k,l,f)=>el('button',{class:'chip'+(active===k?' on':''),onclick:f},l);
+  return el('div',{class:'chips'},c('my','My communities',()=>commsView()),c('explore','🔎 Explore',()=>exploreView()));
+}
+function openPublicCommunity(c){if(c.is_member)commView(c.id);else communityPublicView(c.id);}
+async function joinPublic(c,after){
+  const {data,error}=await sb.rpc('join_public_community',{p_community:c.id});
+  if(error){alert(error.message);return;}
+  toast(data==='pending'?'Request sent. The admins will review it.':'You joined '+c.name);
+  if(after)after();
+}
+function discoverCard(c,after){
+  const cov=el('div',{class:'dcov'});const cu=safeImg(c.cover_url);if(cu)cov.style.backgroundImage='url("'+cu+'")';
+  const btn=c.is_member?mbtn('Open',()=>commView(c.id)):c.pending?el('span',{class:'sub'},'Requested')
+    :mbtn(c.requires_approval?'Request':'Join',()=>joinPublic(c,after));
+  return el('div',{class:'dcard',onclick:()=>openPublicCommunity(c)},cov,
+    el('div',{class:'dbody'},avEl(c.name,c.avatar_url),
+      el('div',{style:'flex:1;min-width:0'},el('div',{class:'cn'},c.name,c.is_verified?vbadge():''),
+        el('div',{class:'sub'},(c.category?catLabel(c.category)+' · ':'')+c.members+' member'+(c.members===1?'':'s')+' · '+c.groups+' group'+(c.groups===1?'':'s')),
+        c.description?el('div',{class:'dd'},c.description):'',
+        c.friends_in?el('div',{class:'sub',style:'color:var(--g)'},'👥 '+c.friends_in+' of your friends '+(c.friends_in===1?'is':'are')+' here'):
+          (c.new_members?el('div',{class:'sub'},'+'+c.new_members+' new this week'):'')),btn));
+}
+async function exploreView(){
+  stopChan();setNav('c');
+  let mode='trending',cat='',q='',off=0;
+  const PAGE=12,out=el('div',{}),inp=el('input',{placeholder:'Search communities'}),chM=el('div',{class:'chips'}),chC=el('div',{class:'chips'});
+  const drawChips=()=>{
+    chM.replaceChildren(...MODES.map(([k,l])=>el('button',{class:'chip'+(k===mode?' on':''),onclick:()=>{mode=k;load(true);}},l)));
+    chC.replaceChildren(...CATS.map(([k,l])=>el('button',{class:'chip'+(k===cat?' on':''),onclick:()=>{cat=k;load(true);}},l)));};
+  const load=async reset=>{
+    if(reset){off=0;out.replaceChildren(skel(3));drawChips();}
+    const {data,error}=await sb.rpc('discover_communities',{p_mode:mode,p_category:cat||null,p_q:q||null,p_limit:PAGE,p_offset:off});
+    if(reset)out.replaceChildren();else out.querySelectorAll('.morebtn').forEach(x=>x.remove());
+    if(error){out.append(el('div',{class:'empty'},friendly(error.message),el('div',{style:'margin-top:10px'},mbtn('Retry',()=>load(true)))));return;}
+    const rows=Array.isArray(data)?data:[];
+    if(!rows.length&&reset){out.append(el('div',{class:'empty'},mode==='recommended'
+      ?'No suggestions yet. Join a community or add friends and they will appear here.'
+      :'No public communities found. Owners can make a community public from its page.'));return;}
+    rows.forEach(c=>out.append(discoverCard(c,()=>load(true))));off+=rows.length;
+    if(rows.length===PAGE)out.append(el('button',{class:'more morebtn',onclick:()=>load(false)},'Load more'));
+  };
+  let t;inp.oninput=()=>{clearTimeout(t);t=setTimeout(()=>{q=inp.value.trim();load(true);},350);};
+  $app.replaceChildren(hdr(),commSeg('explore'),el('div',{class:'list'},el('div',{class:'search'},inp),chM,chC,out));
+  drawChips();load(true);
+}
+async function communityPublicView(id){
+  stopChan();setNav('c');
+  const box=el('div',{class:'list'},skel(4));
+  $app.replaceChildren(el('header',{},el('button',{onclick:()=>exploreView()},'←'),el('h1',{},'Community')),box);
+  const {data:c,error}=await sb.rpc('public_community',{p_id:id});
+  if(error||!c){box.replaceChildren(el('div',{class:'empty'},error?friendly(error.message):'This community is private or not available.'));return;}
+  if(c.is_member){commView(id);return;}
+  box.replaceChildren(el('div',{class:'chero'},coverEl(c.cover_url),avEl(c.name,c.avatar_url,'big clogo'),
+    el('div',{class:'cinfo'},el('h2',{},c.name,c.is_verified?vbadge():''),
+      c.category?el('div',{class:'sub'},catLabel(c.category)):'',
+      el('div',{style:'margin-top:6px'},c.description||'No description'),
+      el('div',{class:'cstats'},stat3(c.members,'Members'),stat3(c.groups,'Groups'),stat3(c.posts7,'Posts this week')),
+      c.pending?el('div',{class:'sub'},'Your request is waiting for approval.')
+        :mbtn(c.requires_approval?'Request to join':'Join community',()=>joinPublic(c,()=>communityPublicView(id))),
+      el('div',{class:'sub',style:'margin-top:10px'},'Posts, groups and the member list are visible after you join.'))));
 }
 
 /* ---------- BOOT ---------- */
